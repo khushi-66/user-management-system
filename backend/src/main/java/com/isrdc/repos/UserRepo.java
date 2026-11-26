@@ -10,6 +10,6 @@ import com.isrdc.entities.User;
 public interface UserRepo extends JpaRepository<User, Integer>{
   public User findByEmail(String email);
   public Optional<User> findById(Integer id);
-  
+  public  void deleteById(Integer id);
   public Role findRoleByUserId(Integer id);
 }

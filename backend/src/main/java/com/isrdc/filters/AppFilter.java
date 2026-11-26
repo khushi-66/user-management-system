@@ -60,7 +60,7 @@ public class AppFilter extends OncePerRequestFilter {
 			UserDetails userDetails = userServ.loadUserByUsername(username);
 			if(jwtServ.validateToken(token, userDetails)) {
 				UsernamePasswordAuthenticationToken authToken 
-						= new UsernamePasswordAuthenticationToken(userDetails, null, Collections.emptyList());
+						= new UsernamePasswordAuthenticationToken(userDetails, null,  userDetails.getAuthorities());
 				authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 				SecurityContextHolder.getContext().setAuthentication(authToken);
 			}

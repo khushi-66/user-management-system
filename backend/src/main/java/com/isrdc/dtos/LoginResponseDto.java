@@ -2,9 +2,6 @@ package com.isrdc.dtos;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
-import com.isrdc.entities.UserProfile;
-
 public class LoginResponseDto {
 
 	private Integer userId;
@@ -14,11 +11,34 @@ public class LoginResponseDto {
 	private String responseMsg;
 	private String status;
 	private UserProfileDto userProfile;
-	private List<NotificationDto>notifications;
+	private long unreadNotifications;
+	private List<UserEducationdto> userEducations;
+	
 	private String email;
 	private String phone;
 	private LocalDateTime lastLogin;
 	private String token;
+	private Integer logId;
+	
+	
+	public List<UserEducationdto> getUserEducations() {
+		return userEducations;
+	}
+	public void setUserEducations(List<UserEducationdto> userEducations) {
+		this.userEducations = userEducations;
+	}
+	public long getUnreadNotifications() {
+		return unreadNotifications;
+	}
+	public void setUnreadNotifications(long unreadNotifications) {
+		this.unreadNotifications = unreadNotifications;
+	}
+	public Integer getLogId() {
+		return logId;
+	}
+	public void setLogId(Integer logId) {
+		this.logId = logId;
+	}
 	public Integer getUserId() {
 		return userId;
 	}
@@ -68,12 +88,7 @@ public class LoginResponseDto {
 	public void setUserProfile(UserProfileDto userProfile) {
 		this.userProfile = userProfile;
 	}
-	public List<NotificationDto> getNotifications() {
-		return notifications;
-	}
-	public void setNotifications(List<NotificationDto> notifications) {
-		this.notifications = notifications;
-	}
+	
 	public String getEmail() {
 		return email;
 	}

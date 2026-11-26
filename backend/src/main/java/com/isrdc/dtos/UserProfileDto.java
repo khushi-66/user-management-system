@@ -1,13 +1,8 @@
 package com.isrdc.dtos;
-
-
-
 import java.time.LocalDateTime;
 import java.util.List;
 
 import com.isrdc.entities.User;
-
-
 
 public class UserProfileDto {
 
@@ -21,7 +16,18 @@ public class UserProfileDto {
 	 private Integer profileId;
 private List<String> skills;
 private String education;
-	 
+private String careerInterest;
+
+
+	
+
+	 public String getCareerInterest() {
+	return careerInterest;
+}
+
+public void setCareerInterest(String careerInterest) {
+	this.careerInterest = careerInterest;
+}
 
 	 public List<String> getSkills() {
 	return skills;

@@ -1,18 +1,33 @@
 package com.isrdc.services;
 
+import java.io.IOException;
+import java.util.Map;
+
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.cloudinary.Cloudinary;
 import com.isrdc.dtos.UserProfileDto;
 import com.isrdc.entities.UserProfile;
 import com.isrdc.repos.UserProfileRepo;
+
+import jakarta.mail.Multipart;
+import jakarta.transaction.Transactional;
 
 @Service
 public class UserProfileService {
 
 	@Autowired
 	private UserProfileRepo repo;
+	
+	@Autowired
+	private CloudService cloudServ;
+	@Autowired
+	private NotificationService notServ;
+	@Autowired 
+	private ActivityService actServ;
 	
 	public UserProfileDto findUserProfile(Integer id) {
 		UserProfile userProfile= repo.findByUserUserId(id);
@@ -21,4 +36,245 @@ public class UserProfileService {
 		return dto;
 	}
 
-}
+	@Transactional
+	public String uploadProfilePhoto(
+	        Integer profileId,
+	        MultipartFile photo) throws IOException {
+
+	    // 1. Validate image
+	    if (photo == null || photo.isEmpty()) {
+	        throw new IllegalArgumentException(
+	                "Please select an image."
+	        );
+	    }
+
+	    // 2. Validate content type
+	    String contentType = photo.getContentType();
+
+	    if (contentType == null ||
+	            !contentType.matches("image/(jpeg|png|webp)")) {
+
+	        throw new IllegalArgumentException(
+	                "Only JPG, PNG and WEBP images are allowed."
+	        );
+	    }
+
+	    // 3. Validate file size (5 MB)
+	    if (photo.getSize() > 5 * 1024 * 1024) {
+	        throw new IllegalArgumentException(
+	                "Image size must be less than 5 MB."
+	        );
+	    }
+
+	    // 4. Find user profile
+	    UserProfile profile = repo.findById(profileId)
+	            .orElseThrow(() ->
+	                    new RuntimeException("User profile not found.")
+	            );
+
+	    // IMPORTANT: Get old public ID BEFORE uploading new image
+	    String oldPublicId = profile.getPublicProfileId();
+
+	    // 5. Upload new image to Cloudinary
+	    Map<String, String> uploadResult;
+
+	    try {
+
+	        System.out.println("Cloudinary upload started...");
+
+	        uploadResult = cloudServ.uploadImage(photo);
+            System.out.println("Cloudinary upload completed.");
+	        
+	        notServ.createNotification(profile.getUser().getUserId(), "Profile Photo Uploaded Successfully", "Your profile photo has been uploaded successfully. Your profile now has a new look.");
+	        actServ.createActivity(profile.getUser().getUserId(), "Uploaded a new profile photo.", "PROFILE_PHOTO_UPLOADED");
+
+	    } catch (IOException e) {
+
+	        System.err.println("Cloudinary upload failed: " + e.getMessage());
+
+	        throw new RuntimeException(
+	                "Unable to upload profile photo to Cloudinary.",
+	                e
+	        );
+	    }
+
+	    // 6. Get Cloudinary response
+	    String imageUrl = (String) uploadResult.get("secure_url");
+
+	    String newPublicId = (String) uploadResult.get("public_id");
+
+	    if (imageUrl == null || newPublicId == null) {
+	        throw new RuntimeException(
+	                "Cloudinary did not return image URL or public ID."
+	        );
+	    }
+
+	    // 7. Update profile details
+	    profile.setProfileUrl(imageUrl);
+
+	    profile.setPublicProfileId(newPublicId);
+
+	    // 8. Save details in MySQL
+	    repo.saveAndFlush(profile);
+
+	    // 9. Delete previous image AFTER successful database save
+	    if (oldPublicId != null && !oldPublicId.isBlank()) {
+
+	        try {
+
+	            cloudServ.deleteImage(oldPublicId);
+
+	            System.out.println("Old profile image deleted successfully.");
+
+	        } catch (Exception e) {
+               
+	            System.err.println(
+	                    "Old profile image cleanup failed: " + e.getMessage()
+	            );
+	            throw new RuntimeException(""+e);
+	        }
+	    }
+
+	    // 10. Return response
+	    return  imageUrl;
+	         
+	    
+	}
+	
+	@Transactional
+	public String updateProfilePhoto(
+	        Integer profileId,
+	        MultipartFile photo) throws IOException {
+
+	    // 1. Validate image
+	    if (photo == null || photo.isEmpty()) {
+	        throw new IllegalArgumentException(
+	                "Please select an image."
+	        );
+	    }
+
+	    // 2. Validate content type
+	    String contentType = photo.getContentType();
+
+	    if (contentType == null ||
+	            !contentType.matches("image/(jpeg|png|webp)")) {
+
+	        throw new IllegalArgumentException(
+	                "Only JPG, PNG and WEBP images are allowed."
+	        );
+	    }
+
+	    // 3. Validate file size (5 MB)
+	    if (photo.getSize() > 5 * 1024 * 1024) {
+	        throw new IllegalArgumentException(
+	                "Image size must be less than 5 MB."
+	        );
+	    }
+
+	    // 4. Find user profile
+	    UserProfile profile = repo.findById(profileId)
+	            .orElseThrow(() ->
+	                    new RuntimeException("User profile not found.")
+	            );
+
+	    // IMPORTANT: Get old public ID BEFORE uploading new image
+	    String oldPublicId = profile.getPublicProfileId();
+
+	    // 5. Upload new image to Cloudinary
+	    Map<String, String> uploadResult;
+
+	    try {
+
+	        System.out.println("Cloudinary update started...");
+
+	        uploadResult = cloudServ.uploadImage(photo);
+            System.out.println("Cloudinary updated completed.");
+	        
+	        notServ.createNotification(profile.getUser().getUserId(), "Profile Photo Updated Successfully", "Your profile photo has been updated successfully. Your profile now has a new look.");
+	        actServ.createActivity(profile.getUser().getUserId(), "Updated profile photo.", "PROFILE_PHOTO_UPDATED");
+
+	    } catch (IOException e) {
+
+	        System.err.println("Cloudinary upload failed: " + e.getMessage());
+
+	        throw new RuntimeException(
+	                "Unable to upload profile photo to Cloudinary.",
+	                e
+	        );
+	    }
+
+	    // 6. Get Cloudinary response
+	    String imageUrl = (String) uploadResult.get("secure_url");
+
+	    String newPublicId = (String) uploadResult.get("public_id");
+
+	    if (imageUrl == null || newPublicId == null) {
+	        throw new RuntimeException(
+	                "Cloudinary did not return image URL or public ID."
+	        );
+	    }
+
+	    // 7. Update profile details
+	    profile.setProfileUrl(imageUrl);
+
+	    profile.setPublicProfileId(newPublicId);
+
+	    // 8. Save details in MySQL
+	    repo.saveAndFlush(profile);
+
+	    // 9. Delete previous image AFTER successful database save
+	    if (oldPublicId != null && !oldPublicId.isBlank()) {
+
+	        try {
+
+	            cloudServ.deleteImage(oldPublicId);
+
+	            System.out.println("Old profile image deleted successfully.");
+
+	        } catch (Exception e) {
+
+	            System.err.println(
+	                    "Old profile image cleanup failed: " + e.getMessage()
+	            );
+	        }
+	    }
+
+	    // 10. Return response
+	    return  imageUrl ;
+	            
+	    
+	}
+	
+	@Transactional
+	public void deleteImage(Integer profileId) {
+
+	    UserProfile profile = repo.findById(profileId)
+	            .orElseThrow(() ->
+	                    new RuntimeException("User profile not found.")
+	            );
+
+	    String oldPublicId = profile.getPublicProfileId();
+
+	    if (oldPublicId != null && !oldPublicId.isBlank()) {
+               try {
+            	   cloudServ.deleteImage(oldPublicId);
+         profile.setProfileUrl(null);
+	    profile.setPublicProfileId(null);
+	    notServ.createNotification(profile.getUser().getUserId(), "Profile Photo Removed Successfully", "Your profile photo has been removed successfully. Your default profile avatar is now displayed.");
+        actServ.createActivity(profile.getUser().getUserId(), "Removed the profile photo.", "PROFILE_PHOTO_REMOVED");
+        System.out.println("deleteImage method ended ");
+	    // 3. Updated profile save
+	    repo.save(profile);
+	    System.out.println("profile saved ");
+               }catch(Exception e) {
+            	   throw new RuntimeException("Profile image deletion failed", e);
+               }
+	        
+               System.out.println("SERVICE METHOD END");
+	    }
+
+	    
+	   
+	}
+	}
+

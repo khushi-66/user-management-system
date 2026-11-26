@@ -3,11 +3,13 @@ import lightLogo from "../assets/light-logo.png";
 import Modal from "../components/Modal";
 import { useState } from "react";
 import axios from "axios";
+import { useUser } from "../components/UserProvider";
+import axiosInstance from "../api/axiosInstance";
 export default function ChangePassword() {
-
+const{user,fetchNotifications,updateUnReadNotifications}=useUser();
 const[showmodal,setShowModal]=useState(false);
-const[searchParams]=useSearchParams();
- const token=searchParams.get("token");
+
+
 const[modaldata,setModalData]=useState({
          type:"success",msg:"",title:"" });
    const [password,setPassword] =useState();
@@ -18,16 +20,11 @@ const handleSubmit=async(e)=>{
    e.preventDefault();
    setLoading(true);
    try{
-   const resp= await axios.post("http://localhost:9090/update-password",{
-     password:password,token:token
+   const resp= await axiosInstance.post("http://localhost:9090/change-password",{
+     password:password,userId : user.id
    });
-
-   if(resp.data.Status ==='invalid'){
-      navigate("/invalid-token");
-   }
-   if(resp.data.Status ==='expired'){
-      navigate("/expired-token");
-   }
+   await fetchNotifications();
+   updateUnReadNotifications(resp.data.unReadNotifications);
    console.log(resp.data.Status);
     if( resp.data.Status ==='success'){
       setPassword("");

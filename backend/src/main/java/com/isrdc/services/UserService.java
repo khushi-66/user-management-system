@@ -33,7 +33,7 @@ public class UserService {
 		userRepo.save(user);
 	}
 	
-	public void updateUser(String password,Integer id ) {
+	public void updatePassword(String password,Integer id ) {
 		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
 		 if (u.isPresent()) {
 			try {
@@ -57,8 +57,26 @@ public class UserService {
 		 
 	}
 	
+	
+	
 	public UserDto findUser(String email) {
 		com.isrdc.entities.User  user=userRepo.findByEmail(email);
+		UserDto userdto=new UserDto();
+		BeanUtils.copyProperties(user, userdto);
+		return userdto;
+	}
+	
+	public  void  deleteUser(Integer userId) {
+		com.isrdc.entities.User  user=userRepo.findById(userId).get();
+		if(user != null) {
+			user.setStatus("Deleted");
+			userRepo.save(user);
+		}
+		
+	}
+	
+	public UserDto findUserById(Integer id) {
+		com.isrdc.entities.User  user=userRepo.findById(id).get();
 		UserDto userdto=new UserDto();
 		BeanUtils.copyProperties(user, userdto);
 		return userdto;

@@ -1,255 +1,385 @@
+
 import { useState } from "react";
 import Modal from "./Modal";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-    import lightLogo from "../assets/light-logo.png";
+import lightLogo from "../assets/light-logo.png";
 import { resetSessionExpiredState } from "../api/axiosInstance";
+import { useUser } from "./UserProvider";
 
-export default function Login(){
-    const navigate=useNavigate();
-    const[showmodal,setShowModal]=useState(false);
-    const[modaldata,setModalData]=useState({
-             type:"success",msg:"",title:"" });
-    const [token,setToken]=useState();
-    const[email,setEmail]=useState();
-    const[loading,setLoading]=useState(false);
-    const[isAuthenticate,setIsAuthenticate]=useState(false)
-    const [password,setPassword]=useState();
-    const [user,setUser]=useState({id: "",
-    name: "",
-    role: "",
-    status:"",
-    phone:"",
-    email:"",
-    lastLogin:"",
-    profile:{
-         profileId: "",
-        userId: "",
-        bio: "",
-        profession: "",
-        dob: null,
-        age: "",
-        address: "",
-        profileUrl: ""
-    },
-});
+export default function Login() {
+  const{ user, setUser, clearUser, updateUser } = useUser();
+    const navigate = useNavigate();
 
+    const [showmodal, setShowModal] = useState(false);
 
-// ######################################## field validation ###################
-    const handlevalidate=async(field,e)=>{
-        if(field === 'email'){
-            
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                  if(!emailRegex.test(e)){
-                      setModalData({
-                        type:"error",msg:"Email you entered is invalid",title:"Validation erorr"
-                    });
-                    setShowModal(true);
-                  };
-            if(!e  ){
-                    setModalData({
-                        type:"error",msg:"Email cannot be empty please enter your correct email address to login ",title:"validation error"
-                    });
-                    setShowModal(true);
-                  }
-                }
-                  if(field === 'password'){
-                  if(!e){
-                    setModalData({
-                        type:"error",msg:"password cannot be empty please enter your correct password",title:"validation erorr"
-                    });
-                    setShowModal(true);
-                }}
-                  }
-// ######################################## field validation ########################
+    const [modaldata, setModalData] = useState({
+        type: "success",
+        msg: "",
+        title: ""
+    });
+
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
+
     
 
-// ######################################## handle login #########################
-             const handleLogin=async(e)=>{
-                  e.preventDefault();
-                  try{
-                    setLoading(true);
-                 const resp= await axios.post('http://localhost:9090/signin' ,{
-                         email:email,
-                        password:password
-                    });
-console.log("response notifications  =  ",resp.data.notifications);
-console.log("userProfile  =  ",resp.data.userProfile)
-console.log("userId  =  ",resp.data.userId)
+    // Close modal and navigate after successful login
+    const handleModalClose = () => {
 
-                    if (resp.data.status === 'success') {
-                        resetSessionExpiredState();
-    const loggedInUser = {
-    id: resp.data.userId,
-    name: resp.data.username,
-    role: resp.data.role,
-    status:resp.data.accountStatus,
-    phone:resp.data.phone,
-    email:resp.data.email,
-    lastLogin:resp.data.lastLogin,
-    profile:{
-         profileId: resp.data.userProfile?.profileId || null,
-        bio: resp.data.userProfile?.bio || "",
-        profession: resp.data.userProfile?.profession || "",
-        dob: resp.data.userProfile?.dob || null,
-        age: resp.data.userProfile?.age || null,
-        address: resp.data.userProfile?.address || "",
-        profileUrl: resp.data.userProfile?.profileUrl || null
-    }
-};
-localStorage.clear();
-localStorage.setItem("token", resp.data.token);
-localStorage.setItem("notifications", JSON.stringify(resp.data.notifications));
-localStorage.setItem("user", JSON.stringify(loggedInUser));
-setUser(loggedInUser);
-                          
-                          const u=JSON.parse(localStorage.getItem("user"));
-                          console.log("user data start..................")
-                           console.log("role "+resp.data.role);
-                           console.log("userid "+resp.data.userId);
-                            console.log("message "+resp.data.responseMsg);
-                            console.log("status "+resp.data.status);
-                             console.log("name  "+resp.data.username);
-                             console.log("profilephoto  "+resp.data.profilephoto);
-                             console.log("user data end ..................")
-                    setEmail('');
-                    setPassword('');
-                    
-                       setModalData({
-          type:"success",
-           msg:
-`Congratualations ${resp.data.username.trim().split(/\s+/)[0]} !!! you are logged in successfully`,
-title:"Login Successfull"
-        })   
- setShowModal(true);
-    }
-      else {
+        setShowModal(false);
 
-            console.log("Login failed:", resp.data.responseMsg);
+        if (user.role === "USER") {
+            navigate("/user", { replace: true });
+        } else if (user.role === "ADMIN") {
+            navigate("/admin", { replace: true });
+        }
+    };
+
+    // Field validation
+    const handlevalidate = (field, value) => {
+
+        if (field === "email") {
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!value.trim()) {
+                setModalData({
+                    type: "error",
+                    msg: "Email cannot be empty. Please enter your email address.",
+                    title: "Validation Error"
+                });
+
+                setShowModal(true);
+                return false;
+            }
+
+            if (!emailRegex.test(value)) {
+                setModalData({
+                    type: "error",
+                    msg: "The email address you entered is invalid.",
+                    title: "Validation Error"
+                });
+
+                setShowModal(true);
+                return false;
+            }
+        }
+
+        if (field === "password" && !value) {
 
             setModalData({
                 type: "error",
-                msg: resp.data.responseMsg || "Login failed.",
-                title: "Login Failed"
+                msg: "Password cannot be empty. Please enter your password.",
+                title: "Validation Error"
             });
 
             setShowModal(true);
+            return false;
         }
-        
-                   
-                  
-       
+
+        return true;
+    };
+
+    // Handle Login
+    const handleLogin = async (e) => {
+
+        e.preventDefault();
+
+        // Validate fields before API call
+        if (!handlevalidate("email", email)) return;
+
+        if (!handlevalidate("password", password)) return;
+
+        try {
+
+            setLoading(true);
+
+            const resp = await axios.post(
+                "http://localhost:9090/signin",
+                {
+                    email: email.trim(),
+                    password: password
                 }
-               catch (err) {
-    let message = "Something went wrong. Please try again.";
+            );
 
-    if (err.response) {
-        message = err.response.data?.message || resp.data.responseMsg;
-    } else if (err.request) {
-        message = "Unable to connect to the server. Please check your internet connection.";
-    }
+            console.log("Login response: ", resp.data);
+          
+            if (resp.data.status === "success") {
 
-    setModalData({
-        type: "error",
-        title: "Login Failed",
-        msg: message
-    });
+                resetSessionExpiredState();
 
-    setShowModal(true);
-} finally {
-    setLoading(false);
-}
+                const loggedInUser = {
 
+                    id: resp.data.userId,
+                    name: resp.data.username,
+                    role: resp.data.role,
+                    status: resp.data.accountStatus,
+                    phone: resp.data.phone,
+                    email: resp.data.email,
+                    lastLogin: resp.data.lastLogin,
+                    logId: resp.data.logId || null,
+                    unReadNotifications: resp.data.unreadNotifications || 0,
+                    educations: resp.data.educations || [],
+                    profile: {
+                        profileId:
+                            resp.data.userProfile?.profileId || null,
 
+                        bio:
+                            resp.data.userProfile?.bio || "",
 
-             }
-// ######################################## handle login ###################
-    
-return(
-         <>
-          <div className="container d-flex justify-content-center">
+                        profession:
+                            resp.data.userProfile?.profession || "",
 
-{/* ################################ Popup Modal ################################ */}
-               <Modal
+                        dob:
+                            resp.data.userProfile?.dob || null,
+
+                        age:
+                            resp.data.userProfile?.age || null,
+
+                        address:
+                            resp.data.userProfile?.address || "",
+                        
+                        carrierInterest:
+                            resp.data.userProfile?.carrierInterest || "",
+                        
+                        skills:
+                            resp.data.userProfile?.skills || [],
+
+                        profileUrl:
+                            resp.data.userProfile?.profileUrl || ""
+                    }
+                };
+
+                // Save login data
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+               
+                localStorage.setItem(
+                    "token",
+                    resp.data.token
+                );
+
+                localStorage.setItem(
+                    "user",
+                    JSON.stringify(loggedInUser)
+                );
+
+                updateUser(loggedInUser);
+
+                // Clear input fields
+                setEmail("");
+                setPassword("");
+
+                console.log("Logged-in user:", loggedInUser);
+
+                // Success modal
+                setModalData({
+                    type: "success",
+                    msg: `Congratulations ${
+                        resp.data.username.trim().split(/\s+/)[0]
+                    }! You are logged in successfully.`,
+                    title: "Login Successful"
+                });
+
+                setShowModal(true);
+
+            } else {
+
+                console.log(
+                    "Login failed:",
+                    resp.data.responseMsg
+                );
+
+                setModalData({
+                    type: "error",
+                    msg: resp.data.responseMsg || "Login failed.",
+                    title: "Login Failed"
+                });
+
+                setShowModal(true);
+            }
+
+        } catch (err) {
+
+            let message = "Something went wrong. Please try again.";
+
+            if (err.response) {
+
+                message =
+                    err.response.data?.message ||
+                    err.response.data?.responseMsg ||
+                    "Invalid email or password.";
+
+            } else if (err.request) {
+
+                message =
+                    "Unable to connect to the server. Please check your internet connection.";
+
+            }
+
+            console.log("Login error:", err);
+
+            setModalData({
+                type: "error",
+                title: "Login Failed",
+                msg: message
+            });
+
+            setShowModal(true);
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+    return (
+        <>
+            <div className="container-fluid min-vh-100 d-flex justify-content-center align-items-center bg-light py-4">
+
+                {/* Popup Modal */}
+                <Modal
                     show={showmodal}
-                 onClose={()=>{setShowModal(false)
-                    if(user.role ==='USER'){
-                        navigate("/user");
-                    }if(user.role ==='ADMIN'){
-                        navigate("/admin");
-                    }}}
-                 title={modaldata.title}
-                 message={modaldata.msg}
-                 type = {modaldata.type}
-                 darkmode={false}
-                    />
-{/* // ######################################## field validation ################### */}
+                    onClose={handleModalClose}
+                    title={modaldata.title}
+                    message={modaldata.msg}
+                    type={modaldata.type}
+                    darkmode={false}
+                />
 
+                {/* Login Card */}
+                <div
+                    className="card shadow p-4 w-100"
+                    style={{
+                        maxWidth: "480px",
+                        borderRadius: "12px"
+                    }}
+                >
 
-                <div className="card mt-4 shadow p-4 m-4 " style={{width:"42%"}}>
-
-{/* ###################################  Logo ################################### */}
-                   <Link  className={`ps-0  pt-0 mb-0 navbar-brand d-flex justify-content-start`}>
-                             <img
-                               style={{height:"50px"} }
-                               src={lightLogo}
-                               alt="Logo"
-                             />
+                    {/* Logo */}
+                    <Link
+                        to="/"
+                        className="navbar-brand d-flex justify-content-start mb-3"
+                    >
+                        <img
+                            style={{ height: "50px" }}
+                            src={lightLogo}
+                            alt="Logo"
+                        />
                     </Link>
-{/* ####################################   Logo  #################################### */}
 
+                    <h2 className="text-dark text-center mb-4">
+                        Login
+                    </h2>
 
-                    <h2 className="text-dark text-center  mb-4">Login</h2>
                     <form onSubmit={handleLogin}>
-          <div className="mb-3 row align-items-center">
-            <label htmlFor="email" className="col-sm-4 col-form-label">
-             Email 
-            </label>
-          <div className="col-sm-8">
-              <input id="email" name="email"
-                type="email"  required value={email} onChange={
-                    (e)=>setEmail(e.target.value)}
-                     onBlur={ ()=>{  handlevalidate("email",email)}}
-                className="form-control"
-                placeholder="Enter Your email or username"
-              />
-            </div>
-          </div>
-          <div className="mb-3 row align-items-center">
-            <label required htmlFor="password" className="col-sm-4 col-form-label">
-             Password
-            </label>
-          <div className="col-sm-8 ">
-              <input id="password"
-                type="password" name="password"
-                className="form-control" value={password}
-                placeholder="Enter Your Password" 
-                onChange={
-                    (e)=>setPassword(e.target.value)}
-                     onBlur={ ()=>{  handlevalidate("password",password)}}
-              />
-            </div>
-            <div className="d-flex justify-content-center">
-<button disabled={loading}type="submit" className="mb-0 mt-4 btn btn-primary px-4 text-center">{loading ? <>
-      <span className="spinner-border spinner-border-sm me-2"></span>
-     Logging in...
-    </>
-    :"Login"}</button>
-            </div>
 
-            <div className="d-flex justify-content-start">
-                <Link to="/forgot-password" className="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover" >Forgot Password</Link>
-            </div>
-            <div className="mt-2">
-                  Don't have Account?
-                  <Link to="/signup" className=" fs-6 ms-2 link-primary link-offset-2 link-underline-opacity-0 link-underline-opacity-100-hover">
-                      Create Account
-                    </Link>
-                  </div>
-        </div>
-</form>
+                        {/* Email */}
+                        <div className="mb-3">
+
+                            <label
+                                htmlFor="email"
+                                className="form-label"
+                            >
+                                Email
+                            </label>
+
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                required
+                                value={email}
+                                onChange={(e) =>
+                                    setEmail(e.target.value)
+                                }
+                                className="form-control"
+                                placeholder="Enter your email"
+                            />
+
+                        </div>
+
+                        {/* Password */}
+                        <div className="mb-3">
+
+                            <label
+                                htmlFor="password"
+                                className="form-label"
+                            >
+                                Password
+                            </label>
+
+                            <input
+                                id="password"
+                                type="password"
+                                name="password"
+                                required
+                                className="form-control"
+                                value={password}
+                                placeholder="Enter your password"
+                                onChange={(e) =>
+                                    setPassword(e.target.value)
+                                }
+                            />
+
+                        </div>
+
+                        {/* Login Button */}
+                        <div className="d-grid mt-4">
+
+                            <button
+                                disabled={loading}
+                                type="submit"
+                                className="btn btn-primary"
+                            >
+
+                                {loading ? (
+                                    <>
+                                        <span className="spinner-border spinner-border-sm me-2"></span>
+                                        Logging in...
+                                    </>
+                                ) : (
+                                    "Login"
+                                )}
+
+                            </button>
+
+                        </div>
+
+                        {/* Forgot Password */}
+                        <div className="d-flex justify-content-start mt-3">
+
+                            <Link
+                                to="/forgot-password"
+                                className="link-primary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover"
+                            >
+                                Forgot Password?
+                            </Link>
+
+                        </div>
+
+                        {/* Signup */}
+                        <div className="mt-3">
+
+                            Don't have an account?
+
+                            <Link
+                                to="/signup"
+                                className="fs-6 ms-2 link-primary link-underline-opacity-0 link-underline-opacity-100-hover"
+                            >
+                                Create Account
+                            </Link>
+
+                        </div>
+
+                    </form>
+
                 </div>
-          </div>
-</>
-     );
+
+            </div>
+        </>
+    );
 }

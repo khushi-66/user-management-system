@@ -17,7 +17,7 @@ import "./index.css";
 import App from "./App";
 import RootLayout from "./RootLayout"
 import ThemeProvider from "./components/ThemeProvider";
-
+import UserProvider from "./components/UserProvider";
 import Contact from "./pages/Contact";
 import About from "./pages/About";
 import Features from "./pages/Features";
@@ -45,7 +45,10 @@ import InvalidToken from "./pages/InvalidToken";
 
 import Activity from "./pages/Activity";
 
-
+import Profile from "./components/Profile";
+import VerifyOldPassword from "./pages/VerifyOldPassword";
+import ResetPassword from "./pages/ResetPassword";
+import DeleteVerifyPassword from "./pages/DeleteVerifyPassword";
 const router = createBrowserRouter(
     createRoutesFromElements(
 
@@ -134,6 +137,26 @@ const router = createBrowserRouter(
                 />
 
                 <Route
+                    path="/user/profile"
+                    element={<Profile />}
+                />
+
+                <Route
+                    path="/user/change-password"
+                    element={<ChangePassword />}
+                />
+
+                  <Route
+                path="/user/delete-verify-oldpassword"
+                element={<DeleteVerifyPassword />}
+            />
+
+                 <Route
+                path="/user/verify-old-password"
+                element={<VerifyOldPassword />}
+            />
+
+                <Route
                     path="activity"
                     element={<Activity />}
                 />
@@ -143,16 +166,16 @@ const router = createBrowserRouter(
 
             {/* ================= OTHER ================= */}
 
-            <Route
-                path="change-password"
-                element={<ChangePassword />}
-            />
+           
 
             <Route
                 path="admin"
                 element={<Admindashboard />}
             />
-
+            <Route
+                    path="/reset-password"
+                    element={<ResetPassword />}
+                />
             <Route
                 path="expired-token"
                 element={<ExpiredToken />}
@@ -173,9 +196,11 @@ createRoot(document.getElementById("root")).render(
     <StrictMode>
 
         <ThemeProvider>
+          <UserProvider>
+           <RouterProvider router={router} />
 
-            <RouterProvider router={router} />
-
+          </UserProvider>
+           
         </ThemeProvider>
 
     </StrictMode>

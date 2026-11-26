@@ -10,8 +10,10 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.isrdc.dtos.LoginHistoryDto;
 import com.isrdc.dtos.RoleDto;
 import com.isrdc.dtos.UserDto;
 import com.isrdc.dtos.UserDto;
@@ -101,6 +103,7 @@ public class AuthService implements UserDetailsService {
 		 userRepo.save(user);
 		 tokRepo.save(tokenObj);
 		  sender.sendVerificationMail(dto.getEmail(), dto.getName(), token);
+		  
 	}
 	
 	
@@ -202,7 +205,7 @@ public String verifyEmail(String token) {
 }
 
 
- public void createLoginHistoryAndActivityLogs(String email,HttpServletRequest req) {
+ public LoginHistoryDto createLoginHistoryAndActivityLogs(String email,HttpServletRequest req) {
 	 com.isrdc.entities.User  user=userRepo.findByEmail(email);
 	 if(user == null) {
 		throw  new UsernameNotFoundException("user does not exist");
@@ -224,10 +227,13 @@ public String verifyEmail(String token) {
 	 
 	 activity.setDescription("You are logged in successfully in  your account");
 	 activityRepo.save(activity) ;
+	 LoginHistoryDto dto=new LoginHistoryDto();
+	 BeanUtils.copyProperties(history, dto);
+	 return dto;
 }
  
  
- private String getDeviceName(String userAgent) {
+ public String getDeviceName(String userAgent) {
 
 	    if (userAgent == null) {
 	        return "Unknown";
@@ -256,7 +262,7 @@ public String verifyEmail(String token) {
 	    return "Unknown";
 	}
  
- private String getBrowserName(String userAgent) {
+ public String getBrowserName(String userAgent) {
 	 System.out.println(userAgent);
 	 if(userAgent == null) {
 		 return "Unknown";
@@ -305,4 +311,6 @@ public String verifyToken(String token) {
     return "verified-token";
 }
 
+
 }
+

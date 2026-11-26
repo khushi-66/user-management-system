@@ -80,6 +80,7 @@ public WebMvcConfigurer corsConfigurer() {
 	                req -> req
 	                    .requestMatchers(
 	                        "/uploads/**",
+	                        "/session-expired/**",
 	                        "/contact",
 	                        "/resend-verificationmail",
 	                        "/verify-passwordtoken",

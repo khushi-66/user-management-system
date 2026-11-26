@@ -36,7 +36,7 @@ public class NotificationService {
 		        dto.setTitle(notification.getTitle());
 		        dto.setMessage(notification.getMessage());
 		        dto.setIsRead(notification.getIsRead());
-		        dto.setTime(LocalDateTime.now());
+		        dto.setTime((notification.getTime()));
 			notificationDtos.add(dto);
 		}
 		return notificationDtos;
@@ -53,5 +53,37 @@ public class NotificationService {
 		notification.setTime(LocalDateTime.now());
 		repo.save(notification);
 	}
+	
+	public long unReadNotificationCount(Integer userId,String unRead) {
+		long count=repo.countByUser_UserIdAndIsRead(userId, unRead);
+		
+		return count;
+	}
 
+	
+	public void markAllNotificationsAsRead(Integer userId) {
+
+	    List<Notification> notifications =
+	        repo.findByUser_UserIdAndIsRead(userId, "no");
+
+	    for (Notification notification : notifications) {
+	        notification.setIsRead("yes");
+	    }
+
+	    repo.saveAll(notifications);
+	}
+	
+	public void markAsRead(Integer notificationId) {
+
+		Notification notification=repo.findByNotificationId(notificationId).get();
+        notification.setIsRead("yes");
+	    repo.save(notification);
+	}
+	
+	public void markAsUnRead(Integer notificationId) {
+
+		Notification notification=repo.findByNotificationId(notificationId).get();
+        notification.setIsRead("no");
+	    repo.save(notification);
+	}
 }

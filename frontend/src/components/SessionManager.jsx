@@ -3,6 +3,7 @@ import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { themeContext } from "./ThemeProvider";
 import Modal from "./Modal";
+import axios from "axios";
 
 export default function SessionManager() {
     const navigate = useNavigate();
@@ -11,8 +12,14 @@ export default function SessionManager() {
     const [showModal, setShowModal] = useState(false);
 
 useEffect(
+
+    
     () => { 
+
+        
         const checkTokenExpiry = () => {
+
+
              const token = localStorage.getItem("token"); // No token → nothing to check 
              if (!token) { return; } 
              try { 
@@ -21,11 +28,22 @@ useEffect(
                  const expiryTime = payload.exp * 1000;
                   const currentTime = Date.now(); 
                   if (currentTime >= expiryTime) 
-                    {
-                         console.log(" JWT TOKEN EXPIRED");
-                         
-                         setShowModal(true);
-                         } 
+                    { 
+                        const saveLogout=async ()=>{
+           const user= JSON.parse(localStorage.getItem("user"));
+           console.log(user.logId);
+           try{
+            console.log(" JWT TOKEN EXPIRED");
+      const resp=await axios.get(`http://localhost:9090/session-expired/${user.logId}`);
+       console.log("session response = ",resp.data.status);
+            if(resp.data.status==="successfull"){
+                         setShowModal(true); }
+ }catch(error){
+          console.log(error);}
+}
+
+              saveLogout();
+ } 
                         } catch (error) {
                         console.error("Invalid JWT token:", error);
                           } 
@@ -77,7 +95,7 @@ useEffect(
             show={showModal}
             onClose={handleOk}
             title="Session Expired"
-            message="Your session has expired. Please login again."
+            message="Your session has expired due to inactivity. You have been automatically logged out for security reasons. Please log in again to continue."
             type="error"
             darkmode={darkmode}
         />

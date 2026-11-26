@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const axiosInstance = axios.create({
@@ -17,10 +18,21 @@ let sessionExpiredHandled = false;
 axiosInstance.interceptors.request.use(
     (config) => {
 
+        // Get JWT token
         const token = localStorage.getItem("token");
 
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+        }
+
+        // Handle FormData requests (Image/File Upload)
+        if (config.data instanceof FormData) {
+            config.headers.delete?.("Content-Type");
+
+            // Fallback for plain object headers
+            if (typeof config.headers.delete !== "function") {
+                delete config.headers["Content-Type"];
+            }
         }
 
         return config;
@@ -62,7 +74,10 @@ axiosInstance.interceptors.response.use(
     }
 );
 
-// Reset flag after successful login
+
+// ===============================
+// RESET SESSION EXPIRED STATE
+// ===============================
 export const resetSessionExpiredState = () => {
     sessionExpiredHandled = false;
 };
