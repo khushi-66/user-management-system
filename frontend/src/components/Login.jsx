@@ -28,14 +28,18 @@ export default function Login() {
     // Close modal and navigate after successful login
     const handleModalClose = () => {
 
-        setShowModal(false);
+    setShowModal(false);
 
-        if (user.role === "USER") {
+    if (modaldata.title === "Login Successful") {
+
+        if (user?.role === "USER") {
             navigate("/user", { replace: true });
-        } else if (user.role === "ADMIN") {
+        } 
+        else if (user?.role === "ADMIN") {
             navigate("/admin", { replace: true });
         }
-    };
+    }
+};
 
     // Field validation
     const handlevalidate = (field, value) => {
@@ -104,7 +108,7 @@ export default function Login() {
                 }
             );
 
-            console.log("Login response: ", resp.data);
+            console.log("Login response:  ", resp.data);
           
             if (resp.data.status === "success") {
 
@@ -115,6 +119,8 @@ export default function Login() {
                     id: resp.data.userId,
                     name: resp.data.username,
                     role: resp.data.role,
+                    emailVerificationStatus:"verified",
+                    phoneVerificationStatus:"verified",
                     status: resp.data.accountStatus,
                     phone: resp.data.phone,
                     email: resp.data.email,
@@ -141,8 +147,8 @@ export default function Login() {
                         address:
                             resp.data.userProfile?.address || "",
                         
-                        carrierInterest:
-                            resp.data.userProfile?.carrierInterest || "",
+                        careerInterests:
+                            resp.data.userProfile?.careerInterests || "",
                         
                         skills:
                             resp.data.userProfile?.skills || [],

@@ -16,17 +16,18 @@ public class UserProfileDto {
 	 private Integer profileId;
 private List<String> skills;
 private String education;
-private String careerInterest;
+private List<String> careerInterests;
 
 
 	
 
-	 public String getCareerInterest() {
-	return careerInterest;
+	
+	 public List<String> getCareerInterests() {
+	return careerInterests;
 }
 
-public void setCareerInterest(String careerInterest) {
-	this.careerInterest = careerInterest;
+public void setCareerInterests(List<String> careerInterests) {
+	this.careerInterests = careerInterests;
 }
 
 	 public List<String> getSkills() {

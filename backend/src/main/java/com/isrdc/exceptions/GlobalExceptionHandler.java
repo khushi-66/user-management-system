@@ -1,5 +1,6 @@
 package com.isrdc.exceptions;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
@@ -124,11 +125,17 @@ public class GlobalExceptionHandler {
 	
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<?> handleGeneric(Exception ex) {
+		// final Logger log =
+		        LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+		//log.error("Unexpected error occurred", ex);
+  ex.getStackTrace();
+  System.out.println(ex.getMessage());
 	    return ResponseEntity.status(500).body(
 	        Map.of(
 	            "status", "error",
-	            "message", "Oops! Something went wrong on our end. Please try again later"
+	            "message", ex.getMessage(),
+	            "stacktrace",ex.getStackTrace()
 	        )
 	    );
 	}

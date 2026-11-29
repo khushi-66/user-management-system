@@ -1,7 +1,14 @@
 import { Link } from "react-router-dom";
+import { useUser } from "../components/UserProvider";
+import { useEffect } from "react";
 
 export function Verified()
 {
+   const { fetchNotifications} = useUser();
+
+    useEffect(()=>{
+      fetchNotifications();
+    });
      return (
     <div className="container text-center mt-5">
       <div className="card shadow p-5">

@@ -3,6 +3,7 @@ import { useContext, useState } from "react";
 import axios from "axios";
 import Modal from "../components/Modal";
 import { themeContext } from "../components/ThemeProvider";
+import { useUser } from "../components/UserProvider";
 
 export default function ResendVerificationEmail() {
  const[showmodal,setShowModal]=useState(false);
@@ -13,6 +14,7 @@ const[loading,setLoading]=useState(false);
     const [email, setEmail] = useState("");
 const[canLogin,setCanLogin]=useState(false);
 const navigate=useNavigate();
+const{user}=useUser();
 
 const validateEmail=async(e)=>{
         if(!e.trim()  ){
@@ -36,6 +38,8 @@ const validateEmail=async(e)=>{
     const handleSubmit = async(e) => {
         e.preventDefault();
         setLoading(true);
+       const status=user;
+       console.log("Email status  : ",status);
         try{
             await axios.post(
         "http://localhost:9090/resend-verificationmail",{

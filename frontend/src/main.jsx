@@ -28,12 +28,13 @@ import Signup from "./components/Signup";
 
 import { Invalid } from "./pages/Invalid";
 import { Expired } from "./pages/Expired";
-import { AlreadyVerified } from "./pages/AlreadyVerified";
+
 import { Verified } from "./pages/Verified";
-
+import { UpdateInvalid } from "./pages/UpdateInvalid";
 import ResendVerificationEmail from "./pages/ResendVerificationEmail";
+import ResendUpdateVerificationEmail from "./pages/ResendUpdateVerificationMail";
 import ForgotPassword from "./pages/ForgotPassword";
-
+import {AlreadyVerified} from "./pages/AlreadyVerified";
 import Notifications from "./pages/Notifications";
 import ChangePassword from "./pages/ChangePassword";
 
@@ -49,6 +50,7 @@ import Profile from "./components/Profile";
 import VerifyOldPassword from "./pages/VerifyOldPassword";
 import ResetPassword from "./pages/ResetPassword";
 import DeleteVerifyPassword from "./pages/DeleteVerifyPassword";
+
 const router = createBrowserRouter(
     createRoutesFromElements(
 
@@ -104,8 +106,17 @@ const router = createBrowserRouter(
             />
 
             <Route
+                path="resendupdate-verificationmail"
+                element={<ResendUpdateVerificationEmail />}
+            />
+
+            <Route
                 path="invalid-email"
                 element={<Invalid />}
+            />
+             <Route
+                path="updateinvalid-email"
+                element={<UpdateInvalid />}
             />
 
             <Route

@@ -59,10 +59,7 @@ export default function Navbar() {
                to="/login">Login</Link>
             </li>
 
-            <li className="nav-item">
-              <Link className={`${ darkmode?"link-light":"link-dark"} mx-2 link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover`} 
-               to="/signup">Signup</Link>
-            </li>
+            
 
             <li className="nav-item ms-3">
               <button

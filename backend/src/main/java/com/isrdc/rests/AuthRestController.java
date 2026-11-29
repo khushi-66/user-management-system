@@ -272,6 +272,9 @@ System.out.println(status);
 			 ));
   }
   
+  
+  
+  
   @PostMapping("/reset-password")
   public ResponseEntity<?> resetPassword(@RequestBody UserDto dto) {
 	String email=dto.getEmail();

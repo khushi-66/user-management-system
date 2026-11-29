@@ -1,5 +1,6 @@
 package com.isrdc.utils;
-
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -40,6 +41,24 @@ public class EmailSender {
 		helper.setTo(to);
 		helper.setSubject(subject);
 		helper.setText(ePage.wlcPage(username,link),true);
+		mailsender.send(mimemsg);
+		}catch(Exception e){
+			e.printStackTrace();
+			
+		}
+	}
+	
+	public void sendEmailUpdateVerificationMail(String username,String token,String to,Integer userId) {
+		  String link = "http://localhost:9090/verify-update-email?token="+
+		            token + "&email=" + URLEncoder.encode(to, StandardCharsets.UTF_8) + "&userId=" + userId;
+
+		String subject="Verify your Email address";
+		try {
+			MimeMessage mimemsg=mailsender.createMimeMessage();
+		MimeMessageHelper helper=new MimeMessageHelper(mimemsg,true);
+		helper.setTo(to);
+		helper.setSubject(subject);
+		helper.setText(ePage.emailUpdateVerificationPage(username, to, link),true);
 		mailsender.send(mimemsg);
 		}catch(Exception e){
 			e.printStackTrace();

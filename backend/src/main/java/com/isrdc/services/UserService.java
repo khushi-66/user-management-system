@@ -9,18 +9,33 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import com.isrdc.dtos.UserDto;
+import com.isrdc.dtos.UserProfileDto;
+import com.isrdc.entities.Notification;
 import com.isrdc.entities.Token;
+import com.isrdc.entities.User;
+import com.isrdc.entities.UserProfile;
+import com.isrdc.repos.NotificationRepo;
 import com.isrdc.repos.TokenRepo;
 import com.isrdc.repos.UserRepo;
+import com.isrdc.utils.EmailSender;
+import com.isrdc.utils.TokenGenerator;
 
 @Service
 public class UserService {
-
+	@Autowired
+	private EmailSender sender;
+	@Autowired
+	private TokenGenerator tokGen;
 	@Autowired
 	private UserRepo userRepo;
 	@Autowired
+	   private NotificationService notServ;
+	   @Autowired
+	   private ActivityService actServ;
+	   @Autowired
+	   private NotificationRepo notificationRepo;
+	@Autowired 
 	private TokenRepo tokRepo;
-	
 	public void updateLastloginUser(String email) {
 		com.isrdc.entities.User user=userRepo.findByEmail(email);
 		if(user == null)
@@ -31,6 +46,150 @@ public class UserService {
 		
 		
 		userRepo.save(user);
+	}
+	
+	public void updatePhone(Integer id,String phone ) {
+		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
+		 if (u.isPresent()) {
+			try {
+			 com.isrdc.entities.User user= u.get();
+			 System.out.println(user.getPassword());
+				user.setPhone(phone);
+				System.out.println(user.getPhone());
+				userRepo.save(user);
+				System.out.println("Saved");
+				notServ.createNotification(
+					    id,
+					    "Phone Number Updated Successfully",
+					    "Your new phone number has been successfully verified and updated on your account."
+					);
+
+					actServ.createActivity(
+					    id,
+					    "Your phone number was successfully updated after OTP verification.",
+					    "Phone Number Updated"
+					);
+			}catch(Exception e) {
+					e.printStackTrace();
+				}
+		 }else {
+			 throw new RuntimeException("User not found ");
+		 }
+		 
+	}
+	
+	
+	public void SendVerificationMail(String newemail,Integer userId) {
+		try {
+			com.isrdc.entities.User user=userRepo.findById(userId).get();
+			System.out.println(user);
+			if(user==null){
+			    throw new UsernameNotFoundException("User not found");
+			}
+			
+			String token=tokGen.generateToken();
+			System.out.println("Token = "+token);
+			
+			Token tokenObj = tokRepo.findByUser(user);
+
+			if (tokenObj == null) {
+			    tokenObj = new Token();
+			    tokenObj.setUser(user);
+			}
+			 
+				tokenObj.setToken(token);
+				tokenObj.setExpiryTime(LocalDateTime.now().plusHours(24));
+				user.setStatus("InActive");
+				tokenObj.setUser(user);
+				user.setToken(tokenObj);
+				 userRepo.save(user);
+				 sender.sendEmailUpdateVerificationMail( user.getName(), token, newemail,userId);
+				 notServ.createNotification(
+						    user.getUserId(),
+						    "Email Verification Required",
+						    "A verification link has been sent to your new email address. Please check your inbox and verify your email to complete the email address update."
+						);
+
+				 actServ.createActivity(
+						    user.getUserId(),
+						    "A verification email was successfully sent to your new email address. Email address update is pending verification.",
+						    "Email Update Verification Email Sent"
+						);
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+		}
+		
+	}
+	
+	
+	public void updateEmail(Integer id,String email ) {
+		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
+		 if (u.isPresent()) {
+			try {
+			 com.isrdc.entities.User user= u.get();
+			 System.out.println(user.getPassword());
+				user.setEmail(email);
+				System.out.println(user.getEmail());
+				userRepo.save(user);
+				System.out.println("Saved");
+				notServ.createNotification(
+					    user.getUserId(),
+					    "Email Address Updated Successfully",
+					    "Your new email address has been successfully verified and updated on your account."
+					);
+
+					actServ.createActivity(
+					    user.getUserId(),
+					    "Your email address was successfully updated after email verification.",
+					    "Email Address Updated"
+					);
+				
+				}catch(Exception e) {
+					e.printStackTrace();
+				}
+		 }else {
+			 throw new RuntimeException("User not found ");
+		 }
+		 
+	}
+	
+	public String verifyUpdateEmail(String token) {
+
+	    Token tokObj = tokRepo.findByToken(token);
+
+	    // 1. Check whether token exists
+	    if (tokObj == null) {
+	        return "invalid-email";
+	    }
+
+	    // 2. Check token expiry
+	    if (LocalDateTime.now().isAfter(tokObj.getExpiryTime())) {
+	        return "expired-email";
+	    }
+
+	    // 3. Get user only after checking token
+	    com.isrdc.entities.User user = tokObj.getUser();
+
+	    if (user == null) {
+	        return "invalid-email";
+	    }
+
+	    // 4. Check whether email is already verified
+	    if ("Active".equals(user.getStatus())) {
+	        return "alreadyverified-email";
+	    }
+
+	    // 5. Verify email
+	    user.setStatus("Active");
+	    user.setToken(null);
+
+	    tokObj.setUser(null);
+
+	    userRepo.save(user);
+	    tokRepo.delete(tokObj);
+
+	    return "verified-email";
 	}
 	
 	public void updatePassword(String password,Integer id ) {
@@ -66,6 +225,7 @@ public class UserService {
 		return userdto;
 	}
 	
+	
 	public  void  deleteUser(Integer userId) {
 		com.isrdc.entities.User  user=userRepo.findById(userId).get();
 		if(user != null) {
@@ -89,5 +249,22 @@ public class UserService {
 		BeanUtils.copyProperties(user, userdto);
 		return  userdto;
 	}
+	
+	public void updateUser(Integer userId,String name) {
+		try {
+		   User user = userRepo.findById(userId)
+		            .orElseThrow(() ->
+		                new RuntimeException("User not found with ID: " + userId)
+		            );
 
-}
+		user.setName(name);
+		
+		userRepo.save(user);
+		}catch(Exception e){
+		System.out.println(e);
+		e.printStackTrace();
+		}
+		}
+	}
+
+

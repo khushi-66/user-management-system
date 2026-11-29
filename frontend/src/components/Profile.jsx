@@ -1,6 +1,3 @@
-
-
-
 import { useContext, useRef, useState } from "react";
 import axiosInstance from "../api/axiosInstance";
 import Modal from "./Modal";
@@ -9,15 +6,22 @@ import { ProfilePhoto } from "./ProfilePhoto";
 import { useUser } from "./UserProvider";
 
 export default function Profile() {
+    
 const photoInputRef = useRef(null);
     const { fetchNotifications,
         user,
         updateUser,
         updateUnReadNotifications
     } = useUser();
-
+const [showEmailInfoModal, setShowEmailInfoModal] = useState(false);
     const { darkmode } = useContext(themeContext);
-
+const emailVerificationStatus =
+    user?.emailVerificationStatus || "VERIFIED";
+const isEmailVerified =
+    emailVerificationStatus === "VERIFIED";
+const[canShowVerified,setCanShowVerified]=useState(true);
+const isEmailPending =
+    emailVerificationStatus === "PENDING";
     const profile = user?.profile || {};
     const profileId = profile.profileId;
     const educationList = user?.educations || [];
@@ -29,29 +33,222 @@ const photoInputRef = useRef(null);
         message: "",
         type: ""
     });
-
-    const [activeSection, setActiveSection] = useState("personal");
-
-    const [isEditingPersonal, setIsEditingPersonal] = useState(false);
-
+ const [activeSection, setActiveSection] = useState("personal");
+const [isPhoneValidated, setIsPhoneValidated] = useState(false);
+const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
+const [phoneOtp, setPhoneOtp] = useState(["", "", "", ""]);
+const [isPhoneVerified, setIsPhoneVerified] = useState(
+    user?.phoneVerificationStatus === true);
+ const [isEditingPersonal, setIsEditingPersonal] = useState(false);
+    const[isEditingPhone,setIsEditingPhone]=useState(false);
+    const [isEditingEmail, setIsEditingEmail] = useState(false);
     const [editingEducation, setEditingEducation] = useState(false);
     const [showEducationForm, setShowEducationForm] = useState(false);
-
+ const[isEmailSent,setIsEmailSent]=useState( false);
     const [photo, setPhoto] = useState(null);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
+const[isEmailValidated,setIsEmailValidated]=useState(false);
+
 
     // ---------------------------------
     // PERSONAL INFORMATION STATE
     // ---------------------------------
+const handlePhoneOtpKeyDown = (e, index) => {
+
+    if (e.key === "Backspace") {
+        if (!phoneOtp[index] && index > 0) {
+            document.getElementById(`phone-otp-${index - 1}`)?.focus();
+        }
+    }
+
+    if (e.key === "ArrowLeft" && index > 0) {
+        document.getElementById(`phone-otp-${index - 1}`)?.focus();
+    }
+
+    if (e.key === "ArrowRight" && index < 3) {
+        document.getElementById(`phone-otp-${index + 1}`)?.focus();
+    }
+};
+
+
+
+const validatePhone = () => {
+    const phone = personalForm.phone.trim();
+
+    if (!/^\d{10}$/.test(phone)) {
+        showError("Please enter a valid 10-digit phone number.");
+        return false;
+    }
+
+    if (phone === (user?.phone || "")) {
+        showError("Please enter a different phone number.");
+        return false;
+    }
+
+    return true;
+};
+
+const openPhoneConfirmation = () => {
+    console.log("open modal.........................");
+    if (!validatePhone()) return;
+
+    setModalData({
+        title: "Confirm Phone Change",
+        type: "info",
+        message: "An OTP will be sent to your new phone number. Your phone number will be updated only after successful OTP verification. Do you want to continue?"
+    });
+
+    setShowModal(true);
+};
+const confirmPhoneChange = () => {
+    setShowModal(false);
+    setIsEditingPhone(false);
+    setIsPhoneValidated(true);
+    setIsPhoneOtpSent(false);
+    setPhoneOtp(["", "", "", ""]);
+    setIsPhoneVerified(false);
+};
+
+
+const sendPhoneOTP = async () => {
+    if (!isPhoneValidated) {
+        showError("Please validate your phone number first.");
+        return;
+    }
+
+    try {
+        setLoading(true);
+
+        const response = await axiosInstance.get(
+            "/send-otp-updatephone",
+            {
+                params: {
+                    phone: personalForm.phone.trim()
+                }
+            }
+        );
+
+        setIsPhoneOtpSent(true);
+
+        setModalData({
+            title: "OTP Sent",
+            type: "success",
+            message: "OTP has been sent successfully to your new phone number."
+        });
+
+        setShowModal(true);
+
+    } catch (error) {
+        showError(
+            error.response?.data?.message ||
+            "Unable to send OTP. Please try again."
+        );
+    } finally {
+        setLoading(false);
+    }
+};
+
+
+const handlePhoneOtpChange = (index, value) => {
+    if (!/^\d?$/.test(value)) return;
+
+    const updatedOtp = [...phoneOtp];
+    updatedOtp[index] = value;
+    setPhoneOtp(updatedOtp);
+
+    if (value && index < 3) {
+        document.getElementById(`phone-otp-${index + 1}`)?.focus();
+    }
+};
+
+
+const verifyPhoneOTP = async () => {
+    const otp = phoneOtp.join("");
+
+    if (otp.length !== 4) {
+        showError("Please enter the complete 4-digit OTP.");
+        return;
+    }
+
+    try {
+        setLoading(true);
+
+        const response = await axiosInstance.get(
+            `/verify-otp-updatePhone/${user.id}`,
+            {
+                params: {
+                    phone: personalForm.phone.trim(),
+                    otp: otp
+                }
+            }
+        );
+
+        if (response.data.status === "success") {
+            setIsPhoneVerified(true);
+            setIsPhoneValidated(false);
+            setIsPhoneOtpSent(false);
+            setIsEditingPhone(false);
+
+            updateUser({
+                phone: personalForm.phone.trim(),
+                isPhoneVerified: true
+            });
+
+            setModalData({
+                title: "Phone Verified",
+                type: "success",
+                message: "Your phone number has been updated and verified successfully."
+            });
+
+            setShowModal(true);
+        } else {
+            showError("Invalid OTP. Please enter the correct OTP.");
+        }
+
+    } catch (error) {
+        showError(
+            error.response?.data?.message ||
+            "OTP verification failed. Please try again."
+        );
+    } finally {
+        setLoading(false);
+    }
+};
+const handlePhoneOtpPaste = (e) => {
+    e.preventDefault();
+
+    const pastedText = e.clipboardData
+        .getData("text")
+        .replace(/\D/g, "")
+        .slice(0, 4);
+
+    if (!pastedText) return;
+
+    const updatedOtp = ["", "", "", ""];
+
+    pastedText.split("").forEach((digit, index) => {
+        updatedOtp[index] = digit;
+    });
+
+    setPhoneOtp(updatedOtp);
+
+    const nextIndex = Math.min(pastedText.length, 3);
+
+    document.getElementById(`phone-otp-${nextIndex}`)?.focus();
+};
+
 
     const [personalForm, setPersonalForm] = useState(() => ({
+        profileId: profileId || null,
         name: user?.name || "",
         email: user?.email || "",
         phone: user?.phone || "",
         profession: profile.profession || "",
         bio: profile.bio || "",
-        dob: profile.dob || "",
+        profileUrl: profile.profileUrl || "",
+        dob: profile.dob.split("T")[0] || "",
+        age: profile.age || "",
         address: profile.address || "",
         skills: Array.isArray(profile.skills)
             ? profile.skills.join(", ")
@@ -93,31 +290,242 @@ const photoInputRef = useRef(null);
         profile.profession?.trim()
     );
 
+ const confirmEmailEdit = () => {
+    if (!validateEmail()) {
+        return;
+    }
+
+    // Email validation successful
+    setIsEditingEmail(false);
+    setIsEmailValidated(true);
+};
+
+const openEmailConfirmation = () => {
+    setModalData({
+        title: "Confirm Email Change",
+        type: "info",
+        message: "We will send a verification link to your new email address. Your email address will be updated only after successful verification. Do you want to continue?"
+    });
+
+    setShowModal(true);
+};
+
+
+const validateEmail = () => {
+    const email = personalForm.email.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email) {
+        showError("Please enter your email address.");
+        return false;
+    }
+
+    if (!emailRegex.test(email)) {
+        showError("Please enter a valid email address.");
+        return false;
+    }
+
+    if (email.toLowerCase() === (user?.email || "").toLowerCase()) {
+        showError("Please enter a different email address.");
+        return false;
+    }
+
+    return true;
+};
+
+   const sendVerificationmail = async () => {
+
+    if (!isEmailValidated) {
+        showError("Please validate your email address first.");
+        return;
+    }
+
+    if (!user?.id) {
+        showError("User ID not found. Please log in again.");
+        return;
+    }
+
+    if(isEmailValidated){
+      setCanShowVerified(false);
+    }
+
+    setShowModal(false);
+    setLoading(true);
+    setMessage("");
+
+    try {
+        const email = personalForm.email.trim();
+
+        const resp = await axiosInstance.post(
+            `/send-update-email`,{
+                email:email,userId:user.id
+            }
+        );
+
+        if (resp.data.status === "success") {
+              updateUser({
+        status: "PENDING"
+    });
+           await fetchNotifications();
+           updateUnReadNotifications(resp.data.unReadNotifications);
+            setIsEmailSent(true);
+            setModalData({
+                title: "Verification Email Sent",
+                type: "success",
+                message: "A verification email has been sent to your new email address. Please check your inbox and follow the instructions to complete the email update process."
+            });
+
+            setShowModal(true);
+        }
+
+    } catch (error) {
+        console.error("Error sending verification email:", error);
+
+        setModalData({
+            title: "Error",
+            type: "error",
+            message: error.response?.data?.message || "Failed to send verification email."
+        });
+
+        setShowModal(true);
+
+    } finally {
+        setLoading(false);
+    }
+};
+
     // ---------------------------------
     // UPDATE USER PHOTO THROUGH CONTEXT
     // ---------------------------------
-
-    const updateUserPhoto = (responseData) => {
-
-        const updatedUrl = responseData?.profileUrl ?? "";
-
-        // Update profile photo in UserContext
-        // updateUser also updates localStorage
-        updateUser({
-            profile: {
-                profileUrl: updatedUrl
-            }
+ const showError = (message) => {
+        setModalData({
+            title: "Validation Error",
+            type: "error",
+            message
         });
 
-        // Update unread notification count
-        if (responseData?.unreadNotifications !== undefined) {
-
-            updateUnReadNotifications(
-                responseData.unreadNotifications
-            );
-        }
+        setShowModal(true);
     };
 
+
+const validatePersonalInfo = () => {
+
+    const name = personalForm.name.trim();
+    const email = personalForm.email.trim();
+    const phone = personalForm.phone.trim();
+    const profession = personalForm.profession.trim();
+    const bio = personalForm.bio.trim();
+    const address = personalForm.address.trim();
+    const dob = personalForm.dob;
+    const skills = personalForm.skills.trim();
+    const careerInterests = personalForm.careerInterests.trim();
+
+   
+
+    // Name validation
+    if (!name) {
+        showError("Please enter your full name.");
+        return false;
+    }
+
+    if (!/^[a-zA-Z\s]+$/.test(name)) {
+        showError("Name should contain only letters and spaces.");
+        return false;
+    }
+
+    // Email validation
+    if (!email) {
+        showError("Please enter your email address.");
+        return false;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError("Please enter a valid email address.");
+        return false;
+    }
+
+    // Phone validation
+    if (!/^\d{10}$/.test(phone)) {
+        showError("Please enter a valid 10-digit phone number.");
+        return false;
+    }
+
+    // Profession validation
+    if (!profession) {
+        showError("Please enter your profession.");
+        return false;
+    }
+
+    // Bio validation
+    if (bio.length > 500) {
+        showError("Bio cannot exceed 500 characters.");
+        return false;
+    }
+
+    // DOB validation
+    if (dob) {
+        const selectedDate = new Date(`${dob}T00:00:00`);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        if (isNaN(selectedDate.getTime()) || selectedDate > today) {
+            showError("Please enter a valid date of birth.");
+            return false;
+        }
+    }
+
+    // Address validation
+    if (address.length > 250) {
+        showError("Address cannot exceed 250 characters.");
+        return false;
+    }
+
+    // Skills validation
+    if (!skills) {
+        showError("Please enter at least one skill.");
+        return false;
+    }
+
+    // Career interests validation
+    if (!careerInterests) {
+        showError("Please enter at least one career interest.");
+        return false;
+    }
+
+    // Comma-separated validation
+    const validateCommaSeparated = (value, fieldName) => {
+
+        const items = value.split(",");
+
+        if (items.some(item => !item.trim())) {
+            showError(
+                `Please enter ${fieldName} correctly using commas.`
+            );
+            return false;
+        }
+
+        const uniqueItems = new Set(
+            items.map(item => item.trim().toLowerCase())
+        );
+
+        if (uniqueItems.size !== items.length) {
+            showError(`Duplicate ${fieldName} are not allowed.`);
+            return false;
+        }
+
+        return true;
+    };
+
+    if (!validateCommaSeparated(skills, "skills")) {
+        return false;
+    }
+
+    if (!validateCommaSeparated(careerInterests, "career interests")) {
+        return false;
+    }
+
+    return true;
+};
     // ---------------------------------
     // PERSONAL INFORMATION
     // ---------------------------------
@@ -132,18 +540,31 @@ const photoInputRef = useRef(null);
         }));
     };
 
+    const confirPersonalEdit = (e) => {
+          
+            e.preventDefault(); 
+        setModalData({
+            title: "Confirm Personal Information Update",
+            type: "info",
+            message: "Are you sure you want to save these changes to your personal information? Please review your details before proceeding."
+        });
+        setShowModal(true);
+    };
+
     const savePersonalInfo = async (e) => {
+        if (!validatePersonalInfo()) {
+            return;
+        }
 
-        e.preventDefault();
-
-        setLoading(true);
+    setShowModal(false);
+    setLoading(true);
         setMessage("");
-
         try {
-
             const payload = {
                 ...personalForm,
-
+ dob: personalForm.dob
+        ? `${personalForm.dob}T00:00:00`
+        : null,
                 skills: personalForm.skills
                     .split(",")
                     .map(s => s.trim())
@@ -155,38 +576,46 @@ const photoInputRef = useRef(null);
                     .filter(Boolean)
             };
 
-            /*
-             * IMPORTANT:
-             * Personal information API is not connected yet.
-             * This currently updates UserContext/localStorage only.
-             *
-             * When your backend API is ready:
-             *
-             * await axiosInstance.put("/personal-info", payload);
-             */
-
+ console.log("Saving personal information with payload name:", payload.name);
+         const resp=  await axiosInstance.put(`/add-profile/${payload.name}`, payload);
+    console.log("Personal information update response:", resp);
+    console.log("Response data user:", resp.data.profile);
+    console.log("Response data:", resp.data.status);
+                   if(resp.data.status === 'success'){
+                     setIsEditingPersonal(false);
+                     setModalData(
+                        {
+                            title :"Personal Information Update",type:"success",
+                            message:  "Your personal information has been updated successfully."
+                        }
+                     )
+                     setShowModal(true);
             updateUser({
-                name: payload.name,
-                email: payload.email,
-                phone: payload.phone,
+                name: resp.data.name,
+               
                 profile: {
-                    profession: payload.profession,
-                    bio: payload.bio,
-                    dob: payload.dob,
-                    address: payload.address,
-                    skills: payload.skills,
-                    careerInterests: payload.careerInterests
+                    profileId: resp.data.profile.profileId,
+                    profession: resp.data.profile.profession,
+                    bio: resp.data.profile.bio,
+                    dob: resp.data.profile.dob,
+                    address: resp.data.profile.address,
+                    skills: resp.data.profile.skills,
+                    careerInterests: resp.data.profile.careerInterests
                 }
             });
+            updateUnReadNotifications(resp.data?.unReadNotifications);
+                await fetchNotifications(); // Fetch notifications after updating personal info
+           console.log("User updated successfully"+user.name);
+           console.log
+("User updated successfully"+user.profile.profession);
 
-            setIsEditingPersonal(false);
-
-            setMessage(
-                "Personal information updated locally. Backend API is not connected yet."
-            );
-
+        }
         } catch (error) {
-
+  console.log("FULL ERROR:", error);
+    console.log("ERROR RESPONSE:", error.response);
+    console.log("STATUS:", error.response?.status);
+    console.log("RESPONSE DATA:", error.response?.data);
+    console.log("RESPONSE HEADERS:", error.response?.headers);
             console.error("Personal information error:", error);
 
             setMessage(
@@ -221,7 +650,7 @@ const photoInputRef = useRef(null);
     };
 
     // ---------------------------------
-    // PROFILE PHOTO VALIDATION
+    // PROFILE PHOTO section
     // ---------------------------------
 
     const handlePhotoChange = (e) => {
@@ -238,7 +667,7 @@ const photoInputRef = useRef(null);
 
         if (!allowedTypes.includes(file.type)) {
 
-            setMessage(
+            showError(
                 "Only JPG, PNG and WEBP images are allowed."
             );
 
@@ -248,7 +677,7 @@ const photoInputRef = useRef(null);
 
         if (file.size > 5 * 1024 * 1024) {
 
-            setMessage(
+            showError(
                 "Image size must be less than 5 MB."
             );
 
@@ -264,15 +693,37 @@ const photoInputRef = useRef(null);
     // UPDATE PROFILE PHOTO
     // ---------------------------------
 
+    
+    const updateUserPhoto = (responseData) => {
+
+        const updatedUrl = responseData?.profileUrl ?? "";
+
+        // Update profile photo in UserContext
+        // updateUser also updates localStorage
+        updateUser({
+            profile: {
+                profileUrl: updatedUrl
+            }
+        });
+
+        // Update unread notification count
+        if (responseData?.unreadNotifications !== undefined) {
+
+            updateUnReadNotifications(
+                responseData.unreadNotifications
+            );
+        }
+    };
+
     const updatePhoto = async () => {
 
         if (!photo) {
-            setMessage("Please select a photo first.");
+            showError("Please select a photo first.");
             return;
         }
 
         if (!profileId) {
-            setMessage("User profile ID not found.");
+            showError("User profile ID not found.");
             return;
         }
 
@@ -306,13 +757,18 @@ const photoInputRef = useRef(null);
 
             setPhoto(null);
 
-            setMessage("Profile photo updated successfully.");
+            setModalData({
+                title: "Success",
+                type: "success",
+                message: "Profile photo updated successfully."
+            });
+            setShowModal(true);
 
         } catch (error) {
 
             console.error("Profile photo update error:", error);
 
-            setMessage(
+            setError(
                 error.response?.data?.message ||
                 error.message ||
                 "Profile photo update failed."
@@ -330,12 +786,12 @@ const photoInputRef = useRef(null);
     const uploadPhoto = async () => {
 
         if (!photo) {
-            setMessage("Please select a photo first.");
+            showError("Please select a photo first.");
             return;
         }
 
         if (!profileId) {
-            setMessage("User profile ID not found.");
+            showError("User profile ID not found.");
             return;
         }
 
@@ -370,13 +826,18 @@ const photoInputRef = useRef(null);
 
             setPhoto(null);
 
-            setMessage("Profile photo uploaded successfully.");
+            setModalData({
+                title: "Success",
+                type: "success",
+                message: "Profile photo uploaded successfully."
+            });
+            setShowModal(true);
 
         } catch (error) {
 
             console.error("Profile photo upload error:", error);
 
-            setMessage(
+            showError(
                 error.response?.data?.message ||
                 error.message ||
                 "Profile photo upload failed."
@@ -396,20 +857,21 @@ const photoInputRef = useRef(null);
         setModalData({
             title: "Remove Profile Photo",
             message: "Are you sure you want to remove your profile photo?",
-            type: "warning"
+            type: "info"
         });
 
         setShowModal(true);
     };
 
     const confirmRemovePhoto = async () => {
+        setShowModal(false);
  console.log("Confirm button clicked");
    if (photoInputRef.current) {
             photoInputRef.current.value = "";
         }
   setPhoto(null); // Clear the photo state
         if (!profileId) {
-            setMessage("User profile ID not found.");
+            showError("User profile ID not found.");
             return;
         }
 
@@ -431,13 +893,18 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
             setPhoto(null);
 
-            setMessage("Profile photo removed successfully.");
+            setModalData({
+                title: "Success",
+                type: "success",
+                message: "Profile photo removed successfully."
+            });
+            setShowModal(true);
 
         } catch (error) {
 
             console.error("Remove profile photo error:", error);
 
-            setMessage(
+            showError(
                 error.response?.data?.message ||
                 "Unable to remove profile photo."
             );
@@ -445,13 +912,6 @@ fetchNotifications(); // Fetch notifications after removing the photo
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleOk = async () => {
-
-        setShowModal(false);
-
-        await confirmRemovePhoto();
     };
 
     // ---------------------------------
@@ -615,14 +1075,31 @@ fetchNotifications(); // Fetch notifications after removing the photo
             {/* MODAL */}
 
             <Modal
-                show={showModal}
-                onClose={() => setShowModal(false)}
-                title={modalData.title}
-                message={modalData.message}
-                type={modalData.type}
-                darkmode={darkmode}
-                onConfirm={handleOk}
-            />
+    show={showModal}
+    onClose={() => setShowModal(false)}
+    title={modalData.title}
+    message={modalData.message}
+    type={modalData.type}
+    darkmode={darkmode}
+    confirmText={
+        modalData.title === "Remove Profile Photo"
+            ? "Remove Photo"
+            : modalData.title === "Confirm Personal Information Update"
+                ? "Save Changes" : modalData.title === "Confirm Email Change" ? "Continue" 
+                : modalData.title === "Confirm Phone Change" ? "Continue": undefined
+              
+    }
+    onConfirm={
+        modalData.title === "Remove Profile Photo"
+            ? confirmRemovePhoto
+            : modalData.title === "Confirm Personal Information Update"
+                ? savePersonalInfo
+                 :modalData.title === "Confirm Email Change" 
+                 ? sendVerificationmail
+                 : modalData.title === "Confirm Phone Change" ? confirmPhoneChange :null
+               
+    }
+/>
 
             {/* PAGE HEADING */}
 
@@ -754,7 +1231,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
                         </div>
 
-                        <form onSubmit={savePersonalInfo}>
+                        <form onSubmit={confirPersonalEdit}>
 
                             <div className="row g-3">
 
@@ -778,45 +1255,229 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
                                 </div>
 
-                                {/* EMAIL */}
+                              
 
-                                <div className="col-12 col-md-6">
+                           {/* EMAIL */}
 
-                                    <label className="form-label">
-                                        Email Address
-                                    </label>
+<div className="col-12 col-md-6">
 
-                                    <input
-                                        type="email"
-                                        className="form-control"
-                                        name="email"
-                                        value={personalForm.email}
-                                        onChange={handlePersonalChange}
-                                        placeholder="Enter your email"
-                                        readOnly={!isEditingPersonal}
-                                    />
+    <label className="form-label d-flex align-items-center gap-2 flex-wrap">
+        Email Address
 
-                                </div>
+      {isEditingEmail && (
+    <span className="text-warning small fw-semibold">
+        Verification Required
+    </span>
+)}
+
+{!isEditingEmail && isEmailSent && (
+    <span className="text-warning small fw-semibold">
+        <i className="bi bi-clock-history me-1"></i>
+        Verification Pending
+    </span>
+)}
+
+{!isEditingEmail && !isEmailSent && !isEmailValidated && (
+    <span className="text-success small fw-semibold">
+        <i className="bi bi-patch-check-fill me-1"></i>
+        Verified
+    </span>
+)}
+
+{!isEditingEmail && isEmailValidated && !isEmailSent && (
+    <span className="text-warning small fw-semibold">
+        Verification Required
+    </span>
+)}
+    </label>
+
+    <div className="d-flex gap-2 align-items-center">
+
+        <input
+            type="email"
+            className="form-control"
+            name="email"
+            value={personalForm.email}
+            onChange={handlePersonalChange}
+            placeholder="Enter your email"
+            readOnly={!isEditingEmail}
+        />
+
+        {!isEditingEmail && !isEmailValidated && (
+            <button
+                type="button"
+                className="btn btn-outline-primary text-nowrap"
+                onClick={() => {
+                    setPersonalForm(prev => ({
+                        ...prev,
+                        email: user?.email || ""
+                    }));
+
+                    setIsEmailValidated(false);
+                    setIsEmailSent(false);
+                    setIsEditingEmail(true);
+                }}
+            >
+                Change Email
+            </button>
+        )}
+
+        {isEditingEmail && (
+            <button
+                type="button"
+                className="btn btn-primary btn-sm text-nowrap"
+                onClick={confirmEmailEdit}
+                disabled={loading}
+            >
+                Validate Email
+            </button>
+        )}
+
+        {isEmailValidated && (
+            <button
+                type="button"
+                className="btn btn-primary btn-sm text-nowrap"
+                onClick={openEmailConfirmation}
+                disabled={loading}
+            >
+                {loading ? "Sending..." : "Send Verification Email"}
+            </button>
+        )}
+
+    </div>
+
+</div>
 
                                 {/* PHONE */}
+<div className="col-12 col-md-6">
 
-                                <div className="col-12 col-md-6">
+    <label className="form-label d-flex align-items-center gap-2 flex-wrap">
+    Phone Number
 
-                                    <label className="form-label">
-                                        Phone Number
-                                    </label>
+    {isEditingPhone && (
+        <span className="text-warning small fw-semibold">
+            Verification Required
+        </span>
+    )}
 
-                                    <input
-                                        type="tel"
-                                        className="form-control"
-                                        name="phone"
-                                        value={personalForm.phone}
-                                        onChange={handlePersonalChange}
-                                        placeholder="Enter your phone number"
-                                        readOnly={!isEditingPersonal}
-                                    />
+    {!isEditingPhone && isPhoneOtpSent && !isPhoneVerified && (
+        <span className="text-warning small fw-semibold">
+            <i className="bi bi-clock-history me-1"></i>
+            Verification Pending
+        </span>
+    )}
 
-                                </div>
+    {!isEditingPhone && isPhoneVerified && (
+        <span className="text-success small fw-semibold">
+            <i className="bi bi-patch-check-fill me-1"></i>
+            Verified
+        </span>
+    )}
+
+    {!isEditingPhone && !isPhoneVerified && !isPhoneOtpSent && isPhoneValidated && (
+        <span className="text-warning small fw-semibold">
+            Verification Required
+        </span>
+    )}
+</label>
+    <div className="d-flex gap-2">
+
+        <input
+            type="tel"
+            className="form-control"
+            name="phone"
+            value={personalForm.phone}
+            onChange={handlePersonalChange}
+            placeholder="Enter your phone number"
+            readOnly={!isEditingPhone}
+            maxLength={10}
+        />
+
+        {!isEditingPhone && !isPhoneValidated && (
+            <button
+                type="button"
+                className="btn btn-outline-primary text-nowrap"
+                onClick={() => {
+                    setIsEditingPhone(true);
+                    setIsPhoneVerified(false);
+                }}
+            >
+                Change Phone
+            </button>
+        )}
+
+        {isEditingPhone && (
+            <button
+                type="button"
+                className="btn btn-primary text-nowrap"
+                onClick={openPhoneConfirmation}
+            >
+                Continue
+            </button>
+        )}
+
+        {isPhoneValidated && !isPhoneOtpSent && (
+            <button
+                type="button"
+                className="btn btn-primary text-nowrap"
+                onClick={sendPhoneOTP}
+                disabled={loading}
+            >
+                {loading ? "Sending..." : "Send OTP"}
+            </button>
+        )}
+
+    </div>
+
+
+    {isPhoneOtpSent && !isPhoneVerified && (
+        <div className="mt-3">
+
+            <label className="form-label">
+                Enter 4-digit OTP
+            </label>
+
+            <div className="d-flex gap-2 mb-3">
+
+                {phoneOtp.map((digit, index) => (
+                    <input
+    key={index}
+    id={`phone-otp-${index}`}
+    type="text"
+    inputMode="numeric"
+    maxLength={4}
+    value={digit}
+    className="form-control text-center fw-bold"
+    style={{
+        width: "48px",
+        height: "48px",
+        fontSize: "20px"
+    }}
+    onChange={(e) =>
+        handlePhoneOtpChange(index, e.target.value)
+    }
+    onKeyDown={(e) =>
+        handlePhoneOtpKeyDown(e, index)
+    }
+    onPaste={handlePhoneOtpPaste}
+/>
+                ))}
+
+            </div>
+
+            <button
+                type="button"
+                className="btn btn-success"
+                onClick={verifyPhoneOTP}
+                disabled={loading}
+            >
+                {loading ? "Verifying..." : "Verify OTP"}
+            </button>
+
+        </div>
+    )}
+
+</div>
 
                                 {/* PROFESSION */}
 
@@ -890,7 +1551,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
                                         name="address"
                                         value={personalForm.address}
                                         onChange={handlePersonalChange}
-                                        placeholder="Enter your location"
+                                        placeholder="Enter your full Permanent Location"
                                         readOnly={!isEditingPersonal}
                                     />
 
@@ -909,7 +1570,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
                                         name="skills"
                                         value={personalForm.skills}
                                         onChange={handlePersonalChange}
-                                        placeholder="Java, Spring Boot, React, MySQL"
+                                        placeholder=" Java, Spring Boot, React, MySQL"
                                         readOnly={!isEditingPersonal}
                                     />
 
@@ -939,7 +1600,13 @@ fetchNotifications(); // Fetch notifications after removing the photo
                                         placeholder="Java Developer, Full Stack Developer"
                                         readOnly={!isEditingPersonal}
                                     />
+ {isEditingPersonal && (
 
+                                        <small className="text-secondary">
+                                            Separate career interests using commas.
+                                        </small>
+
+                                    )}
                                 </div>
 
                             </div>

@@ -1,7 +1,11 @@
 
+
+
 package com.isrdc.entities;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
@@ -18,7 +22,6 @@ import jakarta.persistence.Table;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -30,57 +33,70 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "user_profiles")
 public class UserProfile {
 
+    @Column(name = "age")
+    private Integer age;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "profile_id")
     private Integer profileId;
-   
-    @Size( max = 100,
-          message = "Career interest must be between 0 and 100 characters")
-    @Pattern(  regexp = "^[a-zA-Z\\s]*$",
-             message = "Only letters and spaces are allowed")
-    private String careerInterest;
+
+    // Career Interest
+    
+    private List<
+    @Pattern(
+        regexp = "^[a-zA-Z\\s]*$",
+        message = "Only letters and spaces are allowed"
+    )
+    @Size(
+        max = 100,
+        message = "Each career interest cannot exceed 100 characters"
+    )
+    String
+> careerInterests;
+
     // Date of Birth
     @Past(message = "Date of birth must be in the past")
     @Column(name = "dob")
-    private LocalDate dob;
+    private LocalDateTime dob;
 
     // Address
-    @Size(max = 500, message = "Address cannot exceed 500 characters")
+    @Size(max = 500,
+          message = "Address cannot exceed 500 characters")
     @Column(name = "address", length = 500)
     private String address;
 
     // Cloudinary Secure Image URL
-    @Size(max = 1000, message = "Profile URL cannot exceed 1000 characters")
+    @Size(max = 1000,
+          message = "Profile URL cannot exceed 1000 characters")
     @Column(name = "profile_url", length = 1000)
     private String profileUrl;
 
     // Cloudinary Public ID
-    @Size(max = 255, message = "Profile public ID cannot exceed 255 characters")
+    @Size(max = 255,
+          message = "Profile public ID cannot exceed 255 characters")
     @Column(name = "profile_public_id", length = 255)
     private String publicProfileId;
 
     // Profile Bio
-    @Size(max = 1000, message = "Bio cannot exceed 1000 characters")
+    @Size(max = 1000,
+          message = "Bio cannot exceed 1000 characters")
     @Column(name = "bio", length = 1000)
     private String bio;
 
     // Profession
-    @Size(max = 150, message = "Profession cannot exceed 150 characters")
+    @Size(max = 150,
+          message = "Profession cannot exceed 150 characters")
     @Column(name = "profession", length = 150)
     private String profession;
-
-    // Age
-    @Min(value = 1, message = "Age must be at least 1")
-    @Max(value = 120, message = "Age cannot exceed 120")
-    @Column(name = "age")
-    private Integer age;
 
     // Skills stored as JSON
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "skills", columnDefinition = "JSON")
     private List<
-        @Size(max = 50, message = "Each skill cannot exceed 50 characters")
+       
+    @Size(max = 50,
+              message = "Each skill cannot exceed 50 characters")
         String
     > skills;
 
@@ -101,7 +117,6 @@ public class UserProfile {
     )
     private List<UserEducation> educationList;
 
-
     // ===============================
     // GETTERS AND SETTERS
     // ===============================
@@ -114,11 +129,37 @@ public class UserProfile {
         this.profileId = profileId;
     }
 
-    public LocalDate getDob() {
+   
+
+    public List<String> getCareerInterests() {
+		return careerInterests;
+	}
+
+	public void setCareerInterests(List<String> careerInterests){
+		this.careerInterests = careerInterests;
+	}
+
+	public Integer getAge() {
+
+        if (dob == null) {
+            return null;
+        }
+
+        return Period.between(
+            dob.toLocalDate(),
+            LocalDate.now()
+        ).getYears();
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public LocalDateTime getDob() {
         return dob;
     }
 
-    public void setDob(LocalDate dob) {
+    public void setDob(LocalDateTime dob) {
         this.dob = dob;
     }
 
@@ -146,15 +187,7 @@ public class UserProfile {
         this.publicProfileId = publicProfileId;
     }
 
-    public String getCareerInterest() {
-		return careerInterest;
-	}
-
-	public void setCareerInterest(String careerInterest) {
-		this.careerInterest = careerInterest;
-	}
-
-	public String getBio() {
+    public String getBio() {
         return bio;
     }
 
@@ -168,14 +201,6 @@ public class UserProfile {
 
     public void setProfession(String profession) {
         this.profession = profession;
-    }
-
-    public Integer getAge() {
-        return age;
-    }
-
-    public void setAge(Integer age) {
-        this.age = age;
     }
 
     public List<String> getSkills() {

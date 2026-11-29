@@ -175,6 +175,16 @@ export default function Notifications() {
                 </div>
             )}
 
+            {loading ? (
+    <div className="d-flex justify-content-center align-items-center py-5">
+        <div className="spinner-border text-primary" role="status">
+            <span className="visually-hidden">Loading...</span>
+        </div>
+    </div>
+) : (<>
+
+{/* // Yahan apne existing records display karne wala code rakho */}
+
             {notifications.length === 0 ? (
 
                 <div className="text-center py-5">
@@ -338,6 +348,9 @@ export default function Notifications() {
                 </div>
 
             )}
+
+</>
+    )}
 
         </div>
     );

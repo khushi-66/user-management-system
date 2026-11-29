@@ -92,7 +92,7 @@ const[modaldata,setModalData]=useState({
                           message={modaldata.msg}
                           type={modaldata.type}
                           darkmode={darkmode}
-                          onConfirm={ modaldata.type === "success" ?handleOk :null}
+                          onOk={handleOk}
                       />
           
           

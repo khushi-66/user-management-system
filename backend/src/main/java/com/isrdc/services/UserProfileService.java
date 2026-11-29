@@ -1,6 +1,7 @@
 package com.isrdc.services;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.BeanUtils;
@@ -9,11 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.cloudinary.Cloudinary;
+import com.isrdc.dtos.UserDto;
 import com.isrdc.dtos.UserProfileDto;
+import com.isrdc.entities.User;
 import com.isrdc.entities.UserProfile;
 import com.isrdc.repos.UserProfileRepo;
+import com.isrdc.repos.UserRepo;
 
-import jakarta.mail.Multipart;
 import jakarta.transaction.Transactional;
 
 @Service
@@ -21,7 +24,8 @@ public class UserProfileService {
 
 	@Autowired
 	private UserProfileRepo repo;
-	
+	@Autowired 
+	private UserRepo userRepo;
 	@Autowired
 	private CloudService cloudServ;
 	@Autowired
@@ -29,12 +33,79 @@ public class UserProfileService {
 	@Autowired 
 	private ActivityService actServ;
 	
-	public UserProfileDto findUserProfile(Integer id) {
-		UserProfile userProfile= repo.findByUserUserId(id);
-		UserProfileDto dto=new UserProfileDto();
-		BeanUtils.copyProperties(userProfile, dto);
-		return dto;
+	
+	@Transactional
+	public UserProfileDto addUserProfile(Integer userId, UserProfileDto dto) {
+
+	    try {
+	     
+	       UserProfile updatedProfile  = saveUserProfile(dto.getProfileId(),dto);
+	       UserProfileDto profileDto=new UserProfileDto();
+	       BeanUtils.copyProperties(updatedProfile, profileDto);
+	       
+     User user=     userRepo.findById(userId).get();
+	       // Update relationship in User object
+	       user.setUserProfile(updatedProfile);
+
+	       // Convert complete User object into UserDto
+	      userRepo.save(user);
+	        notServ.createNotification(
+	            userId,
+	            "Profile Updated Successfully",
+	            "Your profile information has been saved successfully. Your personal and professional details are now up to date."
+	        );
+
+	        actServ.createActivity(
+	            userId,
+	            "You successfully added and saved your profile information.",
+	            "Profile Information Updated"
+	        );
+
+	        System.out.println("User profile updated successfully.");
+       return profileDto;
+	    } catch (Exception e) {
+              System.out.println("exception in addUserProfile method ----->   "+e);
+	        e.printStackTrace();
+	        throw e;
+	    }
+	    
+	   
 	}
+	
+	@Transactional
+	public UserProfile saveUserProfile(Integer userId, UserProfileDto dto) {
+try {
+	    UserProfile userProfile = repo.findById(userId)
+	        .orElseThrow(() -> new RuntimeException("Profile not found"));
+       userProfile.setAge(dto.getAge());
+	    userProfile.setDob(dto.getDob());
+	    userProfile.setProfession(dto.getProfession());
+	    userProfile.setCareerInterests(dto.getCareerInterests());
+	    userProfile.setSkills(dto.getSkills());
+	    userProfile.setAddress(dto.getAddress());
+	    userProfile.setBio(dto.getBio());
+
+	    return repo.save(userProfile);
+	}catch(Exception e) {
+		 throw e;
+	}
+}
+	
+	@Transactional
+	public UserProfileDto findUserProfile(Integer id) {
+
+	    UserProfile userProfile = repo.findById(id)
+	        .orElseThrow(() ->
+	            new RuntimeException("User Profile not found with ID: " + id)
+	        );
+
+	    UserProfileDto dto = new UserProfileDto();
+
+	    BeanUtils.copyProperties(userProfile, dto);
+
+	    return dto;
+	}
+
 
 	@Transactional
 	public String uploadProfilePhoto(

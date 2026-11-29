@@ -6,7 +6,7 @@ import { useUser } from "../components/UserProvider";
 export default function Activity() {
     const [activities, setActivities] = useState([]);
     const{ user ,token}= useUser(); // Access user from UserProvider context
-    
+    const[loading,setLoading]=useState(false);
 
     const formatDate = (dateTime) => {
         if (!dateTime) return "";
@@ -32,6 +32,7 @@ export default function Activity() {
     };
 
     const fetchActivity = async () => {
+        setLoading(true);
         console.log("Fetching activity for user:", user);
         try {
             const response = await axiosInstance.get(
@@ -40,6 +41,7 @@ export default function Activity() {
 
             if (response.data.status === "successfull") {
                 setActivities(response.data.activities);
+                setLoading(false)
             }
         } catch (error) {
             console.error("Error fetching activity:", error);
@@ -103,6 +105,18 @@ export default function Activity() {
                     </span>
                 </div>
             </div>
+            {loading ? (
+    <div className="d-flex justify-content-center align-items-center py-5">
+        <div className="spinner-border text-primary" role="status">
+            <span className="visually-hidden">Loading...</span>
+        </div>
+    </div>
+) : (
+    // Yahan apne existing records display karne wala code rakho
+
+
+
+     <>
 
             {/* Activity Content */}
             <div className="card border-0 shadow-sm rounded-4"
@@ -217,6 +231,7 @@ export default function Activity() {
 
                 </div>
             </div>
+           </> )}
 
             {/* Footer */}
             <div className="text-center mt-3">

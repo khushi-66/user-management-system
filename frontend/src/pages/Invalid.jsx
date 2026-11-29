@@ -11,13 +11,6 @@ import { Link } from "react-router-dom";
           This verification link is invalid or has been modified.
         </p>
 
-        <p className="text-muted">
-          Please request a new verification email.
-        </p>
-  
-        <Link to="/resend-verification" className="d-inline-block btn btn-danger bg-subtle mt-3">
-          Resend Verification Email
-        </Link>
       </div>
     </div>
   );

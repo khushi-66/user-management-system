@@ -118,6 +118,9 @@ public class AuthService implements UserDetailsService {
 		String token=tokGen.generateToken();
 		System.out.println("Token = "+token);
 		 Token tokenObj=tokRepo.findByUser(user);
+		 if(tokenObj==null) {
+			 tokenObj=new Token();
+		 }
 			tokenObj.setToken(token);
 			tokenObj.setExpiryTime(LocalDateTime.now().plusHours(24));
 			user.setStatus("InActive");
