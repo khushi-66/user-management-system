@@ -1,6 +1,8 @@
 package com.isrdc.rests;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.security.core.Authentication;
@@ -16,11 +18,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.isrdc.dtos.LoginHistoryDto;
+import com.isrdc.dtos.LoginResponseDto;
+import com.isrdc.dtos.RoleDto;
 import com.isrdc.dtos.UserDto;
+import com.isrdc.dtos.UserEducationdto;
+import com.isrdc.dtos.UserProfileDto;
 import com.isrdc.services.ActivityService;
 import com.isrdc.services.AuthService;
 import com.isrdc.services.NotificationService;
 import com.isrdc.services.OTPService;
+import com.isrdc.services.RoleService;
+import com.isrdc.services.UserEducationService;
+import com.isrdc.services.UserProfileService;
 import com.isrdc.services.UserService;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,7 +39,8 @@ import jakarta.validation.Valid;
 @CrossOrigin(origins = "http://localhost:5173")
 @RestController
 public class UserRestController {
-	
+	@Autowired
+	private UserEducationService eduServ;
    @Autowired 
    private UserService userServ;
    @Autowired
@@ -39,8 +50,9 @@ public class UserRestController {
    @Autowired
 	private OTPService otpserv;
    @Autowired
-	private AuthService authServ;
-   
+   private RoleService roleServ;
+   @Autowired
+   private UserProfileService profileServ;
    
 	@DeleteMapping("/delete-account/{userId}")
 	public ResponseEntity<?>deleteUser( @PathVariable("userId") Integer userId){
@@ -59,8 +71,9 @@ public class UserRestController {
 	
 	
 	 @GetMapping("/send-otp-updatephone")
-		public String sendPhoneOTP(@RequestParam("phone")String phone) {
+		public String sendPhoneOTP(@RequestParam("phone")String phone,@RequestParam("userId")Integer userId) {
 			otpserv.sendOTP(phone);
+			userServ.updatePhone(userId,phone);
 			 return "OTP sent Successfully.........";
 		}
 	 
@@ -70,7 +83,7 @@ public class UserRestController {
 		boolean isVerifiedOTP=	otpserv.verify(phone,otp);
 		System.out.println(isVerifiedOTP);
 		if(isVerifiedOTP) {
-			userServ.updatePhone(id, phone);
+			userServ.updatePhoneVerificationStatus(id);
 		
 		return  ResponseEntity.ok(
 					((Map.of(
@@ -97,7 +110,7 @@ public class UserRestController {
 		 try {
 			 String isEmailVerified= userServ.verifyUpdateEmail(token);
 			 if(isEmailVerified == "verified-email") {
-				userServ.updateEmail(userId, email);
+				 userServ.updateEmailVerificationStatus(userId);
 				}
 				String location="http://localhost:5173/"+isEmailVerified;
 				res.sendRedirect(location);
@@ -118,7 +131,7 @@ public class UserRestController {
 		 try {
 			 
 				  userServ.SendVerificationMail(dto.getEmail(), dto.getUserId());
-				
+				 userServ.updateEmail(dto.getUserId(), dto.getEmail());
 				  
 		 }catch(Exception e){
 			 e.printStackTrace();
@@ -133,6 +146,46 @@ public class UserRestController {
 	  }
 
 	 
+	 @GetMapping("/get-user/{userId}/{logId}")
+	 public ResponseEntity<?> getUser(@PathVariable("userId") Integer userId,@PathVariable("logId") Integer logId){
+		
+		  UserDto userdto=   userServ.findUserById(userId);
+		  
+		  if(userdto != null) {
+			  RoleDto roledto = roleServ.getRoleByUserId(userId);
+	          System.out.println("roledto fetching end");
+	         //      response preparing
+	        System.out.println("unReadNotifications count "+notServ.unReadNotificationCount(userId, "no"));
+	          UserProfileDto userProfiledto=profileServ.findUserProfile(userId);
+ List<UserEducationdto>educations=eduServ.fetchAllEducation(userProfiledto.getProfileId());
+	  LoginResponseDto response=new LoginResponseDto();
+	         response.setPhoneVerificationStatus(userdto.getPhoneVerificationStatus());
+	         response.setEmailVerificationStatus(userdto.getEmailVerificationStatus());
+	         response.setUserEducations(educations);
+	         response.setAccountStatus(userdto.getStatus());
+	         response.setEmail(userdto.getEmail());
+	         response.setUnreadNotifications(notServ.unReadNotificationCount(userdto.getUserId(), "no"));
+	         response.setPhone(userdto.getPhone());
+	         response.setResponseMsg("latest user fetched succssfull");
+	         response.setRole(roledto.getName());
+	         response.setStatus("success");
+	        
+	         response.setUserId(userId);
+	         response.setUsername(userdto.getName());
+	         response.setUserProfile(userProfiledto);
+	         response.setLogId(logId);
+	         response.setLastLogin(LocalDateTime.now());
+	         
+	         System.out.println(response.getUnreadNotifications());
+	         return ResponseEntity.ok(response);
+			  
+		  }
+		
+			return ResponseEntity.ok(Map.of(
+					 "status","unsuccessfull",
+					 "responseMsg","failed to fatch user record"
+					)) ;  
+	 }
 }
 	  
 

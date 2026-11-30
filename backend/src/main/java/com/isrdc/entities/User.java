@@ -1,5 +1,6 @@
 package com.isrdc.entities;
 
+import java.lang.annotation.Repeatable;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,6 +18,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Pattern;
 
 @Entity
 @Table(name="users")
@@ -35,7 +39,25 @@ public class User {
 	@UpdateTimestamp
 	private LocalDateTime updatedAt;
 	private LocalDateTime lastloginAt;
+	
 	@Column(nullable=false ,length=100)
+	@NotBlank(message = "Email verification status is required")
+	@Pattern(
+	    regexp = "VERIFIED|PENDING|UNVERIFIED",
+	    message = "Invalid email verification status"
+	)
+	private String emailVerificationStatus = "UNVERIFIED";
+
+
+	@NotBlank(message = "Phone verification status is required")
+	@Pattern(
+	    regexp = "VERIFIED|PENDING|UNVERIFIED",
+	    message = "Invalid phone verification status"
+	)
+	@Column(nullable = false)
+	private String phoneVerificationStatus = "UNVERIFIED";
+	
+	
 	private String password;
 	@Column(nullable=false ,columnDefinition="VARCHAR(20) DEFAULT 'INACTIVE'")
 	private String status;
@@ -95,6 +117,20 @@ public class User {
 	}
 	public void setPasswordResets(List<PasswordReset> passwordResets) {
 		this.passwordResets = passwordResets;
+	}
+	
+	
+	public String getEmailVerificationStatus() {
+		return emailVerificationStatus;
+	}
+	public void setEmailVerificationStatus(String emailVerificationStatus) {
+		this.emailVerificationStatus = emailVerificationStatus;
+	}
+	public String getPhoneVerificationStatus() {
+		return phoneVerificationStatus;
+	}
+	public void setPhoneVerificationStatus(String phoneVerificationStatus) {
+		this.phoneVerificationStatus = phoneVerificationStatus;
 	}
 	public UserProfile getUserProfile() {
 		return userProfile;

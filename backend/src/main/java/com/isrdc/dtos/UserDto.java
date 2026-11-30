@@ -30,7 +30,22 @@ public class UserDto {
 	private LocalDateTime lastloginAt;
 	private String password;
 	private String status;
+	private String phoneVerificationStatus ;
+	private String EmailVerificationStatus ;
 	
+	
+	public String getPhoneVerificationStatus() {
+		return phoneVerificationStatus;
+	}
+	public void setPhoneVerificationStatus(String phoneVerificationStatus) {
+		this.phoneVerificationStatus = phoneVerificationStatus;
+	}
+	public String getEmailVerificationStatus() {
+		return EmailVerificationStatus;
+	}
+	public void setEmailVerificationStatus(String emailVerificationStatus) {
+		EmailVerificationStatus = emailVerificationStatus;
+	}
 	public String getStatus() {
 		return status;
 	}

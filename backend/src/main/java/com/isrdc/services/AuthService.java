@@ -55,6 +55,7 @@ public class AuthService implements UserDetailsService {
 	private LoginHistoryRepo loginHistoryRepo;
 	@Autowired
 	private ActivityLogRepo activityRepo;
+	
 	@Autowired
 	private EmailSender sender;
 	@Autowired
@@ -91,7 +92,8 @@ public class AuthService implements UserDetailsService {
 		BeanUtils.copyProperties(dto, user);
 		user.setRole(role);
 		user.setStatus("InActive");
-		
+		user.setEmailVerificationStatus("PENDING");
+		user.setPhoneVerificationStatus("VERIFIED");
 		// .........create userprofile ............
 		UserProfile profile=new UserProfile();
 		  user.setUserProfile(profile);
@@ -189,6 +191,7 @@ public String verifyEmail(String token) {
 	}else {
 		emailToken="verified-email";
 		user.setStatus("Active");
+		user.setEmailVerificationStatus("VERIFIED");
 		}
 	user.setToken(null);
 	tokObj.setUser(null);

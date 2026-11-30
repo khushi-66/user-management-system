@@ -125,17 +125,17 @@ public class GlobalExceptionHandler {
 	
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<?> handleGeneric(Exception ex) {
-		// final Logger log =
-		        LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-		//log.error("Unexpected error occurred", ex);
-  ex.getStackTrace();
-  System.out.println(ex.getMessage());
+	    Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+	    log.error("Unexpected error occurred:", ex);
+
+	    ex.printStackTrace();
+
 	    return ResponseEntity.status(500).body(
 	        Map.of(
 	            "status", "error",
-	            "message", ex.getMessage(),
-	            "stacktrace",ex.getStackTrace()
+	            "message", ex.getMessage()
 	        )
 	    );
 	}

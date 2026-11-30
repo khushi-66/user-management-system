@@ -73,6 +73,7 @@ public class AuthRestController {
 	private LoginHistoryService logServ;
 	@Autowired
 	private UserEducationService eduServ;
+	
   @PostMapping("/signup")
   public ResponseEntity<?> signUp( @Valid @RequestBody UserDto user,BindingResult res) {
 	  if(res.hasErrors()) {
@@ -177,6 +178,8 @@ userServ.updateLastloginUser(dto.getEmail());
  System.out.println("loginHistory :  "+logindto.getBrowserName());
  List<UserEducationdto>educations=eduServ.fetchAllEducation(userProfiledto.getProfileId());
   LoginResponseDto response=new LoginResponseDto();
+         response.setPhoneVerificationStatus(userdto.getPhoneVerificationStatus());
+         response.setEmailVerificationStatus(userdto.getEmailVerificationStatus());
          response.setUserEducations(educations);
          response.setAccountStatus(userdto.getStatus());
          response.setEmail(userdto.getEmail());
@@ -241,6 +244,9 @@ return ResponseEntity.ok(Map.of(
   @GetMapping("/verify-email")
   public void verifyToken(@RequestParam String token,HttpServletResponse res)throws IOException {
 	String isEmail= authServ.verifyEmail(token);
+	UserDto user=userServ.findUserByToken(token);
+	
+	actServ.createActivity(user.getUserId(), "Your email is verified now u can login in your account", "welcome");
 	String location="http://localhost:5173/"+isEmail;
   res.sendRedirect(location);
   }

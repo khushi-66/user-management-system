@@ -55,6 +55,27 @@ public class UserService {
 			 com.isrdc.entities.User user= u.get();
 			 System.out.println(user.getPassword());
 				user.setPhone(phone);
+				user.setPhoneVerificationStatus("PENDING");
+				System.out.println(user.getPhone());
+				userRepo.save(user);
+				
+			}catch(Exception e) {
+					e.printStackTrace();
+				}
+		 }else {
+			 throw new RuntimeException("User not found ");
+		 }
+		 
+	}
+	
+	public void updatePhoneVerificationStatus(Integer id) {
+		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
+		 if (u.isPresent()) {
+			try {
+			 com.isrdc.entities.User user= u.get();
+			 System.out.println(user.getPassword());
+				
+				user.setPhoneVerificationStatus("VERIFIED");
 				System.out.println(user.getPhone());
 				userRepo.save(user);
 				System.out.println("Saved");
@@ -75,7 +96,8 @@ public class UserService {
 		 }else {
 			 throw new RuntimeException("User not found ");
 		 }
-		 
+		
+		
 	}
 	
 	
@@ -130,6 +152,7 @@ public class UserService {
 			 com.isrdc.entities.User user= u.get();
 			 System.out.println(user.getPassword());
 				user.setEmail(email);
+				user.setEmailVerificationStatus("PENDING");
 				System.out.println(user.getEmail());
 				userRepo.save(user);
 				System.out.println("Saved");
@@ -152,6 +175,38 @@ public class UserService {
 			 throw new RuntimeException("User not found ");
 		 }
 		 
+	}
+	
+	public  void updateEmailVerificationStatus(Integer id) {
+		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
+		 if (u.isPresent()) {
+			try {
+			 com.isrdc.entities.User user= u.get();
+			 System.out.println(user.getPassword());
+				user.setEmailVerificationStatus("VERIFIED");
+				System.out.println(user.getEmail());
+				userRepo.save(user);
+				System.out.println("Saved");
+				notServ.createNotification(
+					    user.getUserId(),
+					    "Email Address Updated Successfully",
+					    "Your new email address has been successfully verified and updated on your account."
+					);
+
+					actServ.createActivity(
+					    user.getUserId(),
+					    "Your email address was successfully updated after email verification.",
+					    "Email Address Updated"
+					);
+				
+				}catch(Exception e) {
+					e.printStackTrace();
+				}
+		 }else {
+			 throw new RuntimeException("User not found ");
+		 }
+		 
+		
 	}
 	
 	public String verifyUpdateEmail(String token) {

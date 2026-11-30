@@ -8,20 +8,24 @@ import { useUser } from "./UserProvider";
 export default function Profile() {
     
 const photoInputRef = useRef(null);
-    const { fetchNotifications,
+    const { fetchNotifications,refreshUser,
         user,
         updateUser,
         updateUnReadNotifications
     } = useUser();
-const [showEmailInfoModal, setShowEmailInfoModal] = useState(false);
     const { darkmode } = useContext(themeContext);
 const emailVerificationStatus =
-    user?.emailVerificationStatus || "VERIFIED";
+    user?.emailVerificationStatus;
+
+const phoneVerificationStatus =
+    user?.phoneVerificationStatus;
+
 const isEmailVerified =
     emailVerificationStatus === "VERIFIED";
-const[canShowVerified,setCanShowVerified]=useState(true);
-const isEmailPending =
-    emailVerificationStatus === "PENDING";
+
+const isPhoneVerified =
+    phoneVerificationStatus === "VERIFIED";
+
     const profile = user?.profile || {};
     const profileId = profile.profileId;
     const educationList = user?.educations || [];
@@ -37,8 +41,6 @@ const isEmailPending =
 const [isPhoneValidated, setIsPhoneValidated] = useState(false);
 const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
 const [phoneOtp, setPhoneOtp] = useState(["", "", "", ""]);
-const [isPhoneVerified, setIsPhoneVerified] = useState(
-    user?.phoneVerificationStatus === true);
  const [isEditingPersonal, setIsEditingPersonal] = useState(false);
     const[isEditingPhone,setIsEditingPhone]=useState(false);
     const [isEditingEmail, setIsEditingEmail] = useState(false);
@@ -50,7 +52,30 @@ const [isPhoneVerified, setIsPhoneVerified] = useState(
     const [message, setMessage] = useState("");
 const[isEmailValidated,setIsEmailValidated]=useState(false);
 
+const cancelPhoneChange = () => {
+    setPersonalForm(prev => ({
+        ...prev,
+        phone: user?.phone || ""
+    }));
 
+    setIsEditingPhone(false);
+    setIsPhoneValidated(false);
+    setIsPhoneOtpSent(false);
+    setPhoneOtp(["", "", "", ""]);
+    setShowModal(false);
+};
+
+const cancelEmailChange = () => {
+    setPersonalForm(prev => ({
+        ...prev,
+        email: user?.email || ""
+    }));
+
+    setIsEditingEmail(false);
+    setIsEmailValidated(false);
+    setIsEmailSent(false);
+    setShowModal(false);
+};
     // ---------------------------------
     // PERSONAL INFORMATION STATE
     // ---------------------------------
@@ -124,11 +149,12 @@ const sendPhoneOTP = async () => {
             "/send-otp-updatephone",
             {
                 params: {
-                    phone: personalForm.phone.trim()
+                    phone: personalForm.phone.trim(),
+                    userId:user.id
                 }
             }
         );
-
+await refreshUser();
         setIsPhoneOtpSent(true);
 
         setModalData({
@@ -185,7 +211,8 @@ const verifyPhoneOTP = async () => {
         );
 
         if (response.data.status === "success") {
-            setIsPhoneVerified(true);
+              await refreshUser();
+            
             setIsPhoneValidated(false);
             setIsPhoneOtpSent(false);
             setIsEditingPhone(false);
@@ -363,9 +390,7 @@ const validateEmail = () => {
         );
 
         if (resp.data.status === "success") {
-              updateUser({
-        status: "PENDING"
-    });
+              await refreshUser();
            await fetchNotifications();
            updateUnReadNotifications(resp.data.unReadNotifications);
             setIsEmailSent(true);
@@ -958,45 +983,38 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
         try {
 
-            const payload = {
-                ...education,
-
-                startYear: Number(education.startYear),
-
-                endYear: education.endYear
-                    ? Number(education.endYear)
-                    : null,
-
-                result: education.result !== ""
-                    ? Number(education.result)
-                    : null
-            };
-
+              const payload = {
+            qualification: education.qualification,
+            schoolOrCollegeName: education.schoolOrCollegeName,
+            boardOrUniversity: education.boardOrUniversity,
+            courseName: education.courseName,
+            stream: education.stream,
+            specialization: education.specialization,
+            startYear: Number(education.startYear),
+            endYear: education.endYear
+                ? Number(education.endYear)
+                : null,
+            resultType: education.resultType,
+            result: education.result !== ""
+                ? Number(education.result)
+                : null,
+            currentlyStudying: education.currentlyStudying
+        };
             if (editingEducation) {
 
-                /*
-                 * Connect your education update API here.
-                 *
-                 * await axiosInstance.put(
-                 *     `/api/profile/education/${education.educationId}`,
-                 *     payload
-                 * );
-                 */
+               
+                  await axiosInstance.post(
+                     `edit-education/${user.profile.profileId}`,
+                      payload
+                  );
+                   } else {
 
-                setMessage(
-                    "Education API is not connected yet."
-                );
-
-            } else {
-
-                /*
-                 * Connect your education add API here.
-                 *
-                 * await axiosInstance.post(
-                 *     "/api/profile/education",
-                 *     payload
-                 * );
-                 */
+                
+                  await axiosInstance.post(
+                     `save-education/${user.profile.profileId}`,
+                      payload
+                  );
+                 
 
                 setMessage(
                     "Education API is not connected yet."
@@ -1044,20 +1062,23 @@ fetchNotifications(); // Fetch notifications after removing the photo
         }
 
         try {
+             const resp= await axiosInstance.delete(
+                  `delete-education/${id}`
+              );
+             if(resp.data.status==='success'){
+                setModalData({
+    title: "Education Deleted Successfully",
+    type: "success",
+    message: "The education details have been successfully removed from your profile."
+});
+                setShowModal(true);
+             }
 
-            /*
-             * Connect your education delete API here.
-             *
-             * await axiosInstance.delete(
-             *     `/api/profile/education/${id}`
-             * );
-             */
-
-            setMessage("Education API is not connected yet.");
+            
 
         } catch (error) {
 
-            setMessage(
+            showError(
                 error.response?.data?.message ||
                 "Unable to delete education record."
             );
@@ -1076,7 +1097,17 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
             <Modal
     show={showModal}
-    onClose={() => setShowModal(false)}
+    onClose={() => {
+    if (modalData.title === "Confirm Phone Change") {
+        cancelPhoneChange();
+    } 
+    else if (modalData.title === "Confirm Email Change") {
+        cancelEmailChange();
+    } 
+    else {
+        setShowModal(false);
+    }
+}}
     title={modalData.title}
     message={modalData.message}
     type={modalData.type}
@@ -1264,27 +1295,21 @@ fetchNotifications(); // Fetch notifications after removing the photo
     <label className="form-label d-flex align-items-center gap-2 flex-wrap">
         Email Address
 
-      {isEditingEmail && (
+      {isEditingEmail || (isEmailValidated && !isEmailSent) ? (
     <span className="text-warning small fw-semibold">
         Verification Required
     </span>
-)}
-
-{!isEditingEmail && isEmailSent && (
+) : emailVerificationStatus === "PENDING" ? (
     <span className="text-warning small fw-semibold">
         <i className="bi bi-clock-history me-1"></i>
         Verification Pending
     </span>
-)}
-
-{!isEditingEmail && !isEmailSent && !isEmailValidated && (
+) : isEmailVerified ? (
     <span className="text-success small fw-semibold">
         <i className="bi bi-patch-check-fill me-1"></i>
         Verified
     </span>
-)}
-
-{!isEditingEmail && isEmailValidated && !isEmailSent && (
+) : (
     <span className="text-warning small fw-semibold">
         Verification Required
     </span>
@@ -1354,31 +1379,25 @@ fetchNotifications(); // Fetch notifications after removing the photo
     <label className="form-label d-flex align-items-center gap-2 flex-wrap">
     Phone Number
 
-    {isEditingPhone && (
-        <span className="text-warning small fw-semibold">
-            Verification Required
-        </span>
-    )}
-
-    {!isEditingPhone && isPhoneOtpSent && !isPhoneVerified && (
-        <span className="text-warning small fw-semibold">
-            <i className="bi bi-clock-history me-1"></i>
-            Verification Pending
-        </span>
-    )}
-
-    {!isEditingPhone && isPhoneVerified && (
-        <span className="text-success small fw-semibold">
-            <i className="bi bi-patch-check-fill me-1"></i>
-            Verified
-        </span>
-    )}
-
-    {!isEditingPhone && !isPhoneVerified && !isPhoneOtpSent && isPhoneValidated && (
-        <span className="text-warning small fw-semibold">
-            Verification Required
-        </span>
-    )}
+   {isEditingPhone || (isPhoneValidated && !isPhoneOtpSent) ? (
+    <span className="text-warning small fw-semibold">
+        Verification Required
+    </span>
+) : phoneVerificationStatus === "PENDING" ? (
+    <span className="text-warning small fw-semibold">
+        <i className="bi bi-clock-history me-1"></i>
+        Verification Pending
+    </span>
+) : isPhoneVerified ? (
+    <span className="text-success small fw-semibold">
+        <i className="bi bi-patch-check-fill me-1"></i>
+        Verified
+    </span>
+) : (
+    <span className="text-warning small fw-semibold">
+        Verification Required
+    </span>
+)}
 </label>
     <div className="d-flex gap-2">
 

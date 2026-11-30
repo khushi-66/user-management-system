@@ -13,7 +13,8 @@ public class LoginResponseDto {
 	private UserProfileDto userProfile;
 	private long unreadNotifications;
 	private List<UserEducationdto> userEducations;
-	
+	private String emailVerificationStatus ;
+	private String phoneVerificationStatus ;
 	private String email;
 	private String phone;
 	private LocalDateTime lastLogin;
@@ -21,6 +22,18 @@ public class LoginResponseDto {
 	private Integer logId;
 	
 	
+	public String getEmailVerificationStatus() {
+		return emailVerificationStatus;
+	}
+	public void setEmailVerificationStatus(String emailVerificationStatus) {
+		this.emailVerificationStatus = emailVerificationStatus;
+	}
+	public String getPhoneVerificationStatus() {
+		return phoneVerificationStatus;
+	}
+	public void setPhoneVerificationStatus(String phoneVerificationStatus) {
+		this.phoneVerificationStatus = phoneVerificationStatus;
+	}
 	public List<UserEducationdto> getUserEducations() {
 		return userEducations;
 	}

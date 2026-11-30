@@ -108,7 +108,7 @@ export default function Login() {
                 }
             );
 
-            console.log("Login response:  ", resp.data);
+            console.log("Login response token:  ", resp.data.token);
           
             if (resp.data.status === "success") {
 
@@ -119,15 +119,15 @@ export default function Login() {
                     id: resp.data.userId,
                     name: resp.data.username,
                     role: resp.data.role,
-                    emailVerificationStatus:"verified",
-                    phoneVerificationStatus:"verified",
+                    emailVerificationStatus:resp.data.emailVerificationStatus,
+                    phoneVerificationStatus:resp.data.phoneVerificationStatus,
                     status: resp.data.accountStatus,
                     phone: resp.data.phone,
                     email: resp.data.email,
                     lastLogin: resp.data.lastLogin,
                     logId: resp.data.logId || null,
                     unReadNotifications: resp.data.unreadNotifications || 0,
-                    educations: resp.data.educations || [],
+                    educations: resp.data.userEducations || [],
                     profile: {
                         profileId:
                             resp.data.userProfile?.profileId || null,

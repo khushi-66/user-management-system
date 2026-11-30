@@ -1,6 +1,3 @@
-
-
-
 package com.isrdc.entities;
 
 import java.time.LocalDate;

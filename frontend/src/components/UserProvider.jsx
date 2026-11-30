@@ -57,6 +57,67 @@ export default function UserProvider({ children }) {
 
 console.log("UserProvider notifications state:", notifications);
 
+// Fetch latest user object from backend
+const refreshUser = async () => {
+    if (!user?.id || !user?.logId) {
+        return null;
+    }
+
+    try {
+        const response = await axiosInstance.get(
+            `/get-user/${user.id}/${user.logId}`
+        );
+
+        const latestUser = response.data;
+
+        if (latestUser.status !== "success") {
+            throw new Error(
+                latestUser.responseMsg || "Unable to fetch latest user"
+            );
+        }
+
+        const updatedUser = {
+            ...user,
+
+            id: latestUser.userId,
+            name: latestUser.username,
+            role: latestUser.role,
+            email: latestUser.email,
+            phone: latestUser.phone,
+            status: latestUser.accountStatus,
+
+            emailVerificationStatus:
+                latestUser.emailVerificationStatus,
+
+            phoneVerificationStatus:
+                latestUser.phoneVerificationStatus,
+
+            unReadNotifications:
+                latestUser.unreadNotifications ?? 0,
+
+            educations:
+                latestUser.userEducations ?? [],
+
+            profile: {
+                ...user.profile,
+                ...(latestUser.userProfile || {})
+            }
+        };
+
+        setUser(updatedUser);
+
+        localStorage.setItem(
+            "user",
+            JSON.stringify(updatedUser)
+        );
+
+        return updatedUser;
+
+    } catch (error) {
+        console.error("Refresh user error:", error);
+        throw error;
+    }
+};
     // Fetch notifications whenever user changes
     const fetchNotifications = async () => {
 console.log("Fetching notifications for user called ");
@@ -104,7 +165,8 @@ useEffect(() => {
                 updateUnReadNotifications,
                 token,
                 fetchNotifications,
-                notifications
+                notifications,
+                refreshUser
             }}
         >
             {children}
