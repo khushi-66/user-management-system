@@ -118,6 +118,45 @@ const refreshUser = async () => {
         throw error;
     }
 };
+
+const updateEducations = (educations) => {
+    setUser((prevUser) => {
+        if (!prevUser) return prevUser;
+
+        const updatedUser = {
+            ...prevUser,
+            educations: educations
+        };
+
+        localStorage.setItem(
+            "user",
+            JSON.stringify(updatedUser)
+        );
+
+        return updatedUser;
+    });
+};
+// Fetch latest education records
+const fetchEducation = async () => {
+    if (!user?.profile?.profileId) return;
+
+    try {
+        const response = await axiosInstance.get(
+            `/fetch-educations/${user.profile.profileId}`
+        );
+
+        if (response.data.status === "success") {
+            updateEducations(response.data.educations || []);
+          
+        }
+
+    } catch (error) {
+        console.error("Fetch education error:", error);
+    }
+};
+
+// Update education list in user state
+
     // Fetch notifications whenever user changes
     const fetchNotifications = async () => {
 console.log("Fetching notifications for user called ");
@@ -164,6 +203,7 @@ useEffect(() => {
                 updateUser,
                 updateUnReadNotifications,
                 token,
+                fetchEducation,
                 fetchNotifications,
                 notifications,
                 refreshUser

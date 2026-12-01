@@ -34,12 +34,13 @@ private NotificationService notServ;
 
 @GetMapping("/fetch-educations/{profileId}")
 public ResponseEntity<?>fetchAllEducations(@PathVariable("profileId") Integer profileId){
-	
+	 long count=  notServ.unReadNotificationCount(profileId, "no");
 	List<UserEducationdto>educations= eduServ.fetchAllEducation(profileId);
 	return ResponseEntity.ok(Map.of(
 			"status","success",
 			"message","education fetched successfully",
-			"educations",educations
+			"educations",educations,
+			"unReadNotifications",count
 			));
 }
 
@@ -68,10 +69,12 @@ public ResponseEntity<?>fetchAllEducations(@PathVariable("profileId") Integer pr
 		@Valid	@RequestBody  UserEducationdto education){
 		eduServ.updateEducation(education, educationId);
 		  Integer profileId=eduServ.findUserProfileIdByEducationId(educationId);
+		  long count=notServ.unReadNotificationCount(profileId, "no");
 		notServ.createNotification(
 			    profileId,
 			    "Education Updated",
 			    "Education details have been updated in your profile."
+			  
 			);
 		actServ.createActivity(
 			    profileId,
@@ -81,8 +84,8 @@ public ResponseEntity<?>fetchAllEducations(@PathVariable("profileId") Integer pr
 		
 		return ResponseEntity.ok(Map.of(
 				"status","success",
-				"message","education saved successfully"
-				
+				"message","education saved successfully",
+				"unReadNotifications" ,count
 				));
 	}
 	

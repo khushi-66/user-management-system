@@ -6,9 +6,9 @@ import { ProfilePhoto } from "./ProfilePhoto";
 import { useUser } from "./UserProvider";
 
 export default function Profile() {
-    
+    const [selectedEducationId, setSelectedEducationId] = useState(null);
 const photoInputRef = useRef(null);
-    const { fetchNotifications,refreshUser,
+    const { fetchNotifications,refreshUser,fetchEducation,
         user,
         updateUser,
         updateUnReadNotifications
@@ -126,15 +126,6 @@ const openPhoneConfirmation = () => {
 
     setShowModal(true);
 };
-const confirmPhoneChange = () => {
-    setShowModal(false);
-    setIsEditingPhone(false);
-    setIsPhoneValidated(true);
-    setIsPhoneOtpSent(false);
-    setPhoneOtp(["", "", "", ""]);
-    setIsPhoneVerified(false);
-};
-
 
 const sendPhoneOTP = async () => {
     if (!isPhoneValidated) {
@@ -154,16 +145,16 @@ const sendPhoneOTP = async () => {
                 }
             }
         );
-await refreshUser();
+      if(response.data.status === "success"){
+       await refreshUser();
         setIsPhoneOtpSent(true);
-
-        setModalData({
+          setModalData({
             title: "OTP Sent",
             type: "success",
             message: "OTP has been sent successfully to your new phone number."
         });
 
-        setShowModal(true);
+        setShowModal(true);}
 
     } catch (error) {
         showError(
@@ -187,8 +178,6 @@ const handlePhoneOtpChange = (index, value) => {
         document.getElementById(`phone-otp-${index + 1}`)?.focus();
     }
 };
-
-
 const verifyPhoneOTP = async () => {
     const otp = phoneOtp.join("");
 
@@ -793,7 +782,7 @@ const validatePersonalInfo = () => {
 
             console.error("Profile photo update error:", error);
 
-            setError(
+            showError(
                 error.response?.data?.message ||
                 error.message ||
                 "Profile photo update failed."
@@ -943,6 +932,84 @@ fetchNotifications(); // Fetch notifications after removing the photo
     // EDUCATION FORM
     // ---------------------------------
 
+    const validateEducation = () => {
+
+    const qualification = education.qualification.trim();
+    const college = education.schoolOrCollegeName.trim();
+    const startYear = Number(education.startYear);
+    const endYear = education.endYear
+        ? Number(education.endYear)
+        : null;
+
+    const result = education.result !== ""
+        ? Number(education.result)
+        : null;
+
+    if (!qualification) {
+        showError("Please select your qualification.");
+        return false;
+    }
+
+    if (!college) {
+        showError("Please enter your school or college name.");
+        return false;
+    }
+
+    if (!education.startYear || !Number.isInteger(startYear)) {
+        showError("Please enter a valid starting year.");
+        return false;
+    }
+
+    const currentYear = new Date().getFullYear();
+
+    if (startYear < 1950 || startYear > currentYear) {
+        showError("Please enter a valid starting year.");
+        return false;
+    }
+
+    if (!education.currentlyStudying && !endYear) {
+        showError("Please enter your end year.");
+        return false;
+    }
+
+    if (endYear !== null) {
+
+        if (!Number.isInteger(endYear) ||
+            endYear < startYear ||
+            endYear > 2100) {
+
+            showError("End year must be valid and cannot be before start year.");
+            return false;
+        }
+    }
+
+    if (education.currentlyStudying && endYear !== null &&
+        endYear < startYear) {
+
+        showError("Expected end year cannot be before start year.");
+        return false;
+    }
+
+    if (result !== null) {
+
+        if (!Number.isFinite(result) || result < 0) {
+            showError("Please enter a valid result.");
+            return false;
+        }
+
+        if (education.resultType === "CGPA" && result > 10) {
+            showError("CGPA cannot be greater than 10.");
+            return false;
+        }
+
+        if (education.resultType === "Percentage" && result > 100) {
+            showError("Percentage cannot be greater than 100.");
+            return false;
+        }
+    }
+
+    return true;
+};
     const handleEducationChange = (e) => {
 
         const {
@@ -974,16 +1041,38 @@ fetchNotifications(); // Fetch notifications after removing the photo
         setShowEducationForm(true);
     };
 
+    const confirmEducationEdit = (e) => {
+       e.preventDefault();
+       setModalData({
+            title: editingEducation ? "Confirm Education Update" : "Confirm Education Addition",
+           type:"info",
+            message: editingEducation?" Are you sure you want to save these changes to your education details? Please review your details before proceeding."
+            :"Are you sure you want to add this education record? Please review your details before proceeding."
+        });
+        setShowModal(true);
+    };
+
+     const confirmEducationDelete = () => {
+  
+     setModalData({
+            title: "Confirm Education Deletion",
+           type:"info",
+            message: "Are you sure you want to delete this education record? Please review your details before proceeding."
+        });
+        setShowModal(true);
+    };
+
     const saveEducation = async (e) => {
-
-        e.preventDefault();
-
-        setLoading(true);
-        setMessage("");
-
-        try {
-
-              const payload = {
+e.preventDefault();
+            setShowModal(false);
+            if(!validateEducation()){
+                return ;
+            }
+    setLoading(true);
+    setMessage("");
+ 
+  try {
+     const payload = {
             qualification: education.qualification,
             schoolOrCollegeName: education.schoolOrCollegeName,
             boardOrUniversity: education.boardOrUniversity,
@@ -1000,35 +1089,54 @@ fetchNotifications(); // Fetch notifications after removing the photo
                 : null,
             currentlyStudying: education.currentlyStudying
         };
-            if (editingEducation) {
-
-               
-                  await axiosInstance.post(
-                     `edit-education/${user.profile.profileId}`,
+        let resp=null;
+            if (editingEducation){
+                  resp= await axiosInstance.post(
+                     `edit-education/${selectedEducationId}`,
                       payload
                   );
+                  updateUnReadNotifications(resp.data.unReadNotifications);
+                   await fetchNotifications();
                    } else {
-
-                
-                  await axiosInstance.post(
+                     resp= await axiosInstance.post(
                      `save-education/${user.profile.profileId}`,
                       payload
                   );
+                
+                }
+                console.log("Education save response:", resp.data);
                  
-
-                setMessage(
-                    "Education API is not connected yet."
-                );
-            }
-
-            resetEducation();
-
-        } catch (error) {
-
-            setMessage(
-                error.response?.data?.message ||
-                "Unable to save education details."
-            );
+                if(resp.data.status==='success'){
+                     
+                     setModalData({
+        title: editingEducation
+            ? "Education Details Updated"
+            : "Education Details Added",
+        type: "success",
+        message: editingEducation
+            ? "Your education details have been updated successfully."
+            : "Your education details have been added successfully."
+    });
+                    setShowModal(true);
+                   fetchEducation();
+                     resetEducation();
+                 }else {
+            setModalData({
+        title: "Unable to Complete Request",
+        type: "error",
+        message: message || "Something went wrong while processing your request. Please try again."
+    });
+    setShowModal(true);
+        }
+           }
+ catch (error) {
+ 
+            setModalData({
+        title: "Unable to Complete Request",
+        type: "error",
+        message: error.response?.data?.message || "Something went wrong while processing your request. Please try again."
+    });
+    setShowModal(true);
 
         } finally {
             setLoading(false);
@@ -1055,16 +1163,13 @@ fetchNotifications(); // Fetch notifications after removing the photo
         });
     };
 
+
     const deleteEducation = async (id) => {
-
-        if (!window.confirm("Delete this education record?")) {
-            return;
-        }
-
         try {
              const resp= await axiosInstance.delete(
                   `delete-education/${id}`
               );
+              await fetchEducation();
              if(resp.data.status==='success'){
                 setModalData({
     title: "Education Deleted Successfully",
@@ -1073,9 +1178,6 @@ fetchNotifications(); // Fetch notifications after removing the photo
 });
                 setShowModal(true);
              }
-
-            
-
         } catch (error) {
 
             showError(
@@ -1117,19 +1219,28 @@ fetchNotifications(); // Fetch notifications after removing the photo
             ? "Remove Photo"
             : modalData.title === "Confirm Personal Information Update"
                 ? "Save Changes" : modalData.title === "Confirm Email Change" ? "Continue" 
-                : modalData.title === "Confirm Phone Change" ? "Continue": undefined
+                : modalData.title === "Confirm Phone Change" ? "Continue"
+                : modalData.title === "Confirm Education Update" ? "Confirm"
+                : modalData.title === "Confirm Education Addition" ? "Confirm"
+                : modalData.title === "Confirm Education Deletion" ? "Delete"
+                : undefined
               
     }
     onConfirm={
         modalData.title === "Remove Profile Photo"
             ? confirmRemovePhoto
             : modalData.title === "Confirm Personal Information Update"
-                ? savePersonalInfo
+                 ? savePersonalInfo
                  :modalData.title === "Confirm Email Change" 
                  ? sendVerificationmail
-                 : modalData.title === "Confirm Phone Change" ? confirmPhoneChange :null
-               
-    }
+                 : modalData.title === "Confirm Phone Change"
+                 ? sendPhoneOTP
+                 :modalData.title === "Confirm Education Update" ?saveEducation
+                 :modalData.title === "Confirm Education Addition" ?saveEducation
+                 :modalData.title === "Confirm Education Deletion" ?
+                 () => deleteEducation(selectedEducationId)
+                 :null
+                }
 />
 
             {/* PAGE HEADING */}
@@ -1707,7 +1818,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
                                 </div>
 
-                                <form onSubmit={saveEducation}>
+                                <form onSubmit={confirmEducationEdit}>
 
                                     <div className="row g-3">
 
@@ -2079,7 +2190,8 @@ fetchNotifications(); // Fetch notifications after removing the photo
                                                 <button
                                                     type="button"
                                                     className="btn btn-sm btn-outline-primary"
-                                                    onClick={() => editEducation(item)}
+                                                    onClick={() =>{setSelectedEducationId(item.educationId);
+                                                         editEducation(item)}}
                                                     title="Update Education"
                                                 >
 
@@ -2090,7 +2202,10 @@ fetchNotifications(); // Fetch notifications after removing the photo
                                                 <button
                                                     type="button"
                                                     className="btn btn-sm btn-outline-danger"
-                                                    onClick={() => deleteEducation(item.educationId)}
+                                                    onClick={() => 
+                                                    {    setSelectedEducationId(item.educationId);
+                                                        confirmEducationDelete(item.educationId)
+                                                    }}
                                                     title="Delete Education"
                                                 >
 
