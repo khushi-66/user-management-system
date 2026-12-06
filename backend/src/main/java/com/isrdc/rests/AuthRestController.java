@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.isrdc.dtos.AI_InsightsDto;
 import com.isrdc.dtos.LoginHistoryDto;
 import com.isrdc.dtos.LoginResponseDto;
 import com.isrdc.dtos.NotificationDto;
@@ -38,6 +39,7 @@ import com.isrdc.services.RoleService;
 import com.isrdc.services.UserEducationService;
 import com.isrdc.services.UserProfileService;
 import com.isrdc.services.UserService;
+import com.isrdc.services.AIInsightsService;
 import com.isrdc.services.ActivityService;
 import com.isrdc.services.AuthService;
 import com.isrdc.services.LoginHistoryService;
@@ -73,7 +75,8 @@ public class AuthRestController {
 	private LoginHistoryService logServ;
 	@Autowired
 	private UserEducationService eduServ;
-	
+	@Autowired
+	private AIInsightsService aiServ;
   @PostMapping("/signup")
   public ResponseEntity<?> signUp( @Valid @RequestBody UserDto user,BindingResult res) {
 	  if(res.hasErrors()) {
@@ -175,8 +178,12 @@ userServ.updateLastloginUser(dto.getEmail());
          //      response preparing
         System.out.println("unReadNotifications count "+notificationServ.unReadNotificationCount(userdto.getUserId(), "no"));
           UserProfileDto userProfiledto=profileServ.findUserProfile(userdto.getUserId());
+          
  System.out.println("loginHistory :  "+logindto.getBrowserName());
+ 
  List<UserEducationdto>educations=eduServ.fetchAllEducation(userProfiledto.getProfileId());
+ AI_InsightsDto aiResp=aiServ.fetchAIInsights(userProfiledto.getProfileId());
+
   LoginResponseDto response=new LoginResponseDto();
          response.setPhoneVerificationStatus(userdto.getPhoneVerificationStatus());
          response.setEmailVerificationStatus(userdto.getEmailVerificationStatus());
@@ -189,6 +196,7 @@ userServ.updateLastloginUser(dto.getEmail());
          response.setRole(roledto.getName());
          response.setStatus("success");
          response.setToken(jwtToken);
+         response.setAiResp(aiResp);
          response.setUserId(userdto.getUserId());
          response.setUsername(userdto.getName());
          response.setUserProfile(userProfiledto);

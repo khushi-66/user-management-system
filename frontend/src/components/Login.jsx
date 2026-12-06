@@ -8,7 +8,7 @@ import { resetSessionExpiredState } from "../api/axiosInstance";
 import { useUser } from "./UserProvider";
 
 export default function Login() {
-  const{ user, setUser, clearUser, updateUser } = useUser();
+  const{ user, setUser, clearUser, updateUser , aiResponse, setAiResponse, updateAIResponse} = useUser();
     const navigate = useNavigate();
 
     const [showmodal, setShowModal] = useState(false);
@@ -108,7 +108,7 @@ export default function Login() {
                 }
             );
 
-            console.log("Login response token:  ", resp.data.token);
+            console.log("Login response :  ", resp.data.aiResp);
           
             if (resp.data.status === "success") {
 
@@ -161,19 +161,22 @@ export default function Login() {
                 // Save login data
                 localStorage.removeItem("token");
                 localStorage.removeItem("user");
-               
+                 localStorage.removeItem("aiResponse");
                 localStorage.setItem(
                     "token",
                     resp.data.token
                 );
-
+              localStorage.setItem(
+    "aiResponse",
+    JSON.stringify(resp.data.aiResp)
+);
                 localStorage.setItem(
                     "user",
                     JSON.stringify(loggedInUser)
                 );
 
                 updateUser(loggedInUser);
-
+             updateAIResponse(resp.data.aiResp);
                 // Clear input fields
                 setEmail("");
                 setPassword("");

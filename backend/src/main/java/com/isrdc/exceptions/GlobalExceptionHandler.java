@@ -135,7 +135,7 @@ public class GlobalExceptionHandler {
 	    return ResponseEntity.status(500).body(
 	        Map.of(
 	            "status", "error",
-	            "message", ex.getMessage()
+	            "message",ex.getMessage()
 	        )
 	    );
 	}

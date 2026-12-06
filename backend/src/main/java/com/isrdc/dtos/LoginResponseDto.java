@@ -2,6 +2,8 @@ package com.isrdc.dtos;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
+import com.isrdc.entities.AI_Insights;
 public class LoginResponseDto {
 
 	private Integer userId;
@@ -20,8 +22,15 @@ public class LoginResponseDto {
 	private LocalDateTime lastLogin;
 	private String token;
 	private Integer logId;
+	private AI_InsightsDto aiResp;
 	
 	
+	public AI_InsightsDto getAiResp() {
+		return aiResp;
+	}
+	public void setAiResp(AI_InsightsDto aiResp) {
+		this.aiResp = aiResp;
+	}
 	public String getEmailVerificationStatus() {
 		return emailVerificationStatus;
 	}

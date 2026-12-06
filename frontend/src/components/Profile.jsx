@@ -10,28 +10,18 @@ export default function Profile() {
 const photoInputRef = useRef(null);
     const { fetchNotifications,refreshUser,fetchEducation,
         user,
-        updateUser,
-        updateUnReadNotifications
-    } = useUser();
+        updateUser,updateAiResponse,refreshAIResponse,
+        aiResponse,notifications
+        ,updateUnReadNotifications } = useUser();
     const { darkmode } = useContext(themeContext);
-const emailVerificationStatus =
-    user?.emailVerificationStatus;
-
-const phoneVerificationStatus =
-    user?.phoneVerificationStatus;
-
-const isEmailVerified =
-    emailVerificationStatus === "VERIFIED";
-
-const isPhoneVerified =
-    phoneVerificationStatus === "VERIFIED";
-
-    const profile = user?.profile || {};
+const emailVerificationStatus =  user?.emailVerificationStatus;
+const phoneVerificationStatus = user?.phoneVerificationStatus;
+const isEmailVerified = emailVerificationStatus === "VERIFIED";
+const isPhoneVerified = phoneVerificationStatus === "VERIFIED";
+ const profile = user?.profile || {};
     const profileId = profile.profileId;
     const educationList = user?.educations || [];
-
     const [showModal, setShowModal] = useState(false);
-
     const [modalData, setModalData] = useState({
         title: "",
         message: "",
@@ -117,7 +107,7 @@ const validatePhone = () => {
 const openPhoneConfirmation = () => {
     console.log("open modal.........................");
     if (!validatePhone()) return;
-
+    setIsPhoneValidated(true);
     setModalData({
         title: "Confirm Phone Change",
         type: "info",
@@ -128,10 +118,11 @@ const openPhoneConfirmation = () => {
 };
 
 const sendPhoneOTP = async () => {
-    if (!isPhoneValidated) {
+    setShowModal(false);
+     if (!isPhoneValidated) {
         showError("Please validate your phone number first.");
         return;
-    }
+ }
 
     try {
         setLoading(true);
@@ -592,6 +583,7 @@ const validatePersonalInfo = () => {
 
  console.log("Saving personal information with payload name:", payload.name);
          const resp=  await axiosInstance.put(`/add-profile/${payload.name}`, payload);
+
     console.log("Personal information update response:", resp);
     console.log("Response data user:", resp.data.profile);
     console.log("Response data:", resp.data.status);
@@ -619,7 +611,8 @@ const validatePersonalInfo = () => {
             });
             updateUnReadNotifications(resp.data?.unReadNotifications);
                 await fetchNotifications(); // Fetch notifications after updating personal info
-           console.log("User updated successfully"+user.name);
+               await refreshAIResponse(); // Refresh AI response after updating personal info
+                console.log("User updated successfully"+user.name);
            console.log
 ("User updated successfully"+user.profile.profession);
 
@@ -1097,11 +1090,14 @@ e.preventDefault();
                   );
                   updateUnReadNotifications(resp.data.unReadNotifications);
                    await fetchNotifications();
+                   await refreshAIResponse();
                    } else {
                      resp= await axiosInstance.post(
                      `save-education/${user.profile.profileId}`,
                       payload
                   );
+                  await fetchNotifications();
+                   await refreshAIResponse();
                 
                 }
                 console.log("Education save response:", resp.data);
@@ -1170,6 +1166,7 @@ e.preventDefault();
                   `delete-education/${id}`
               );
               await fetchEducation();
+               await refreshAIResponse();
              if(resp.data.status==='success'){
                 setModalData({
     title: "Education Deleted Successfully",

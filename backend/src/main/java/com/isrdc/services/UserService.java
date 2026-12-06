@@ -7,13 +7,15 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.isrdc.dtos.UserDto;
-import com.isrdc.dtos.UserProfileDto;
-import com.isrdc.entities.Notification;
+
+
 import com.isrdc.entities.Token;
 import com.isrdc.entities.User;
-import com.isrdc.entities.UserProfile;
+
+import com.isrdc.events.UserDataPublisher;
 import com.isrdc.repos.NotificationRepo;
 import com.isrdc.repos.TokenRepo;
 import com.isrdc.repos.UserRepo;
@@ -32,10 +34,13 @@ public class UserService {
 	   private NotificationService notServ;
 	   @Autowired
 	   private ActivityService actServ;
-	   @Autowired
-	   private NotificationRepo notificationRepo;
+	 
 	@Autowired 
 	private TokenRepo tokRepo;
+	@Autowired
+	private UserDataPublisher eventPublisher;
+	
+	@Transactional
 	public void updateLastloginUser(String email) {
 		com.isrdc.entities.User user=userRepo.findByEmail(email);
 		if(user == null)
@@ -48,6 +53,7 @@ public class UserService {
 		userRepo.save(user);
 	}
 	
+	@Transactional
 	public void updatePhone(Integer id,String phone ) {
 		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
 		 if (u.isPresent()) {
@@ -68,6 +74,7 @@ public class UserService {
 		 
 	}
 	
+	@Transactional
 	public void updatePhoneVerificationStatus(Integer id) {
 		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
 		 if (u.isPresent()) {
@@ -78,6 +85,7 @@ public class UserService {
 				user.setPhoneVerificationStatus("VERIFIED");
 				System.out.println(user.getPhone());
 				userRepo.save(user);
+				  
 				System.out.println("Saved");
 				notServ.createNotification(
 					    id,
@@ -100,14 +108,11 @@ public class UserService {
 		
 	}
 	
-	
+	@Transactional
 	public void SendVerificationMail(String newemail,Integer userId) {
 		try {
-			com.isrdc.entities.User user=userRepo.findById(userId).get();
-			System.out.println(user);
-			if(user==null){
-			    throw new UsernameNotFoundException("User not found");
-			}
+			User user = userRepo.findById(userId)
+				    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 			
 			String token=tokGen.generateToken();
 			System.out.println("Token = "+token);
@@ -125,6 +130,7 @@ public class UserService {
 				tokenObj.setUser(user);
 				user.setToken(tokenObj);
 				 userRepo.save(user);
+				
 				 sender.sendEmailUpdateVerificationMail( user.getName(), token, newemail,userId);
 				 notServ.createNotification(
 						    user.getUserId(),
@@ -144,7 +150,7 @@ public class UserService {
 		
 	}
 	
-	
+	@Transactional
 	public void updateEmail(Integer id,String email ) {
 		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
 		 if (u.isPresent()) {
@@ -156,18 +162,6 @@ public class UserService {
 				System.out.println(user.getEmail());
 				userRepo.save(user);
 				System.out.println("Saved");
-				notServ.createNotification(
-					    user.getUserId(),
-					    "Email Address Updated Successfully",
-					    "Your new email address has been successfully verified and updated on your account."
-					);
-
-					actServ.createActivity(
-					    user.getUserId(),
-					    "Your email address was successfully updated after email verification.",
-					    "Email Address Updated"
-					);
-				
 				}catch(Exception e) {
 					e.printStackTrace();
 				}
@@ -177,6 +171,7 @@ public class UserService {
 		 
 	}
 	
+	@Transactional
 	public  void updateEmailVerificationStatus(Integer id) {
 		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
 		 if (u.isPresent()) {
@@ -209,6 +204,7 @@ public class UserService {
 		
 	}
 	
+	@Transactional
 	public String verifyUpdateEmail(String token) {
 
 	    Token tokObj = tokRepo.findByToken(token);
@@ -243,10 +239,11 @@ public class UserService {
 
 	    userRepo.save(user);
 	    tokRepo.delete(tokObj);
-
+	  
 	    return "verified-email";
 	}
 	
+	@Transactional
 	public void updatePassword(String password,Integer id ) {
 		Optional<com.isrdc.entities.User>u= userRepo.findById(id);
 		 if (u.isPresent()) {
@@ -258,10 +255,16 @@ public class UserService {
 				userRepo.save(user);
 				System.out.println("Saved");
 				Token tok = tokRepo.findByUser(user);
+
 				user.setToken(null);
-				tok.setUser(null);
-                userRepo.save(user);
-				tokRepo.delete(tok);
+				userRepo.save(user);
+
+				if (tok != null) {
+				    tok.setUser(null);
+				    tokRepo.delete(tok);
+				}
+				
+				
 			}catch(Exception e) {
 					e.printStackTrace();
 				}
@@ -272,7 +275,7 @@ public class UserService {
 	}
 	
 	
-	
+	@Transactional
 	public UserDto findUser(String email) {
 		com.isrdc.entities.User  user=userRepo.findByEmail(email);
 		UserDto userdto=new UserDto();
@@ -280,7 +283,7 @@ public class UserService {
 		return userdto;
 	}
 	
-	
+	@Transactional
 	public  void  deleteUser(Integer userId) {
 		com.isrdc.entities.User  user=userRepo.findById(userId).get();
 		if(user != null) {
@@ -290,6 +293,7 @@ public class UserService {
 		
 	}
 	
+	@Transactional
 	public UserDto findUserById(Integer id) {
 		com.isrdc.entities.User  user=userRepo.findById(id).get();
 		UserDto userdto=new UserDto();
@@ -297,6 +301,7 @@ public class UserService {
 		return userdto;
 	}
 	
+	@Transactional
 	public UserDto findUserByToken(String token) {
 		Token tokObj=tokRepo.findByToken(token);
 		com.isrdc.entities.User user=tokObj.getUser();
@@ -305,6 +310,7 @@ public class UserService {
 		return  userdto;
 	}
 	
+	@Transactional
 	public void updateUser(Integer userId,String name) {
 		try {
 		   User user = userRepo.findById(userId)
@@ -315,6 +321,7 @@ public class UserService {
 		user.setName(name);
 		
 		userRepo.save(user);
+		  eventPublisher.publish(userId);
 		}catch(Exception e){
 		System.out.println(e);
 		e.printStackTrace();

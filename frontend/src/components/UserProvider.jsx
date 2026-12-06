@@ -10,9 +10,22 @@ export default function UserProvider({ children }) {
         const storedUser = localStorage.getItem("user");
         return storedUser ? JSON.parse(storedUser) : null;
     });
+    const [aiResponse, setAiResponse] = useState(() => {
+    const storedAI = localStorage.getItem("aiResponse");
+    return storedAI ? JSON.parse(storedAI) : null;
+});
  const [notifications, setNotifications] = useState([]);
     const token = localStorage.getItem("token");
 
+    const updateAIResponse = (data) => {
+    setAiResponse(data);
+
+    if (data) {
+        localStorage.setItem("aiResponse", JSON.stringify(data));
+    } else {
+        localStorage.removeItem("aiResponse");
+    }
+};
     // Update unread notification count
     const updateUnReadNotifications = (count) => {
 
@@ -55,7 +68,36 @@ export default function UserProvider({ children }) {
         });
     };
 
-console.log("UserProvider notifications state:", notifications);
+const refreshAIResponse = async () => {
+ console.log("Refreshing AI Insights for user:", user.id);
+         console.log("Refreshing AI Insights for user:", user.profile.profileId);
+        
+    if (!user?.profile?.profileId) {
+        return null;
+    }
+
+    try {
+       
+        const response = await axiosInstance.get(
+            `/get-ai-insights/${user.id}`
+        );
+
+        const latestAIResponse = response.data.aiResponse;
+
+        setAiResponse(latestAIResponse);
+
+        localStorage.setItem(
+            "aiResponse",
+            JSON.stringify(latestAIResponse)
+        );
+
+        return latestAIResponse;
+
+    } catch (error) {
+        console.error("Refresh AI Insights error:", error);
+        throw error;
+    }
+};
 
 // Fetch latest user object from backend
 const refreshUser = async () => {
@@ -159,7 +201,7 @@ const fetchEducation = async () => {
 
     // Fetch notifications whenever user changes
     const fetchNotifications = async () => {
-console.log("Fetching notifications for user called ");
+
         if (!user?.id) {
             setNotifications([]);
             return;
@@ -170,7 +212,7 @@ console.log("Fetching notifications for user called ");
             const response = await axiosInstance.get(
                 `/get-all-notifications/${user.id}`
             );
- console.log("Fetched notifications:", response.data.notifications);
+ 
             // Assuming backend returns an array
             setNotifications(response.data.notifications || []);
            updateUnReadNotifications(response.data.unReadNotifications || 0);
@@ -182,13 +224,15 @@ console.log("Fetching notifications for user called ");
 useEffect(() => {
     if (user?.id) {
         fetchNotifications();
+        refreshAIResponse();
     } else {
         setNotifications([]);
     }
 }, [user?.id]);
     // Clear user data
     const clearUser = () => {
-       
+       setAiResponse(null);
+localStorage.removeItem("aiResponse");
         setUser(null);
         localStorage.removeItem("user");
         localStorage.removeItem("token");
@@ -206,7 +250,10 @@ useEffect(() => {
                 fetchEducation,
                 fetchNotifications,
                 notifications,
-                refreshUser
+                refreshUser,
+                 aiResponse,refreshAIResponse,
+        setAiResponse,
+        updateAIResponse
             }}
         >
             {children}

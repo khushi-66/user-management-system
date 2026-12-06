@@ -23,6 +23,7 @@ import com.isrdc.entities.Notification;
 import com.isrdc.entities.Role;
 import com.isrdc.entities.Token;
 import com.isrdc.entities.UserProfile;
+import com.isrdc.events.UserDataPublisher;
 import com.isrdc.exceptions.EmailAlreadyVerifiedException;
 import com.isrdc.exceptions.InvalidTokenException;
 import com.isrdc.exceptions.RoleNotFoundException;
@@ -44,7 +45,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Service
 public class AuthService implements UserDetailsService {
-
+@Autowired
+private UserDataPublisher eventPublisher;
 	@Autowired
 	private UserRepo userRepo;
 	@Autowired
@@ -55,6 +57,7 @@ public class AuthService implements UserDetailsService {
 	private LoginHistoryRepo loginHistoryRepo;
 	@Autowired
 	private ActivityLogRepo activityRepo;
+	
 	
 	@Autowired
 	private EmailSender sender;
@@ -129,6 +132,7 @@ public class AuthService implements UserDetailsService {
 			tokenObj.setUser(user);
 			user.setToken(tokenObj);
 			 userRepo.save(user);
+			
 			 sender.sendVerificationMail(user.getEmail(), user.getName(), token);
 	}
 	
@@ -172,44 +176,54 @@ public class AuthService implements UserDetailsService {
 	}
 	
 	
-public String verifyEmail(String token) {
-	Token tokObj=tokRepo.findByToken(token);
-	String emailToken;
-	com.isrdc.entities.User user=tokObj.getUser();
-	if(tokObj == null) {
-		emailToken="invalid-email";
-		
-	}
-		
-	 else if(LocalDateTime.now().isAfter(tokObj.getExpiryTime())) {
-		 emailToken="expired-email";
-		
-	 }
-	 else if("Active".equals(tokObj.getUser().getStatus())) {
-		 emailToken="alreadyverified-email";
-		
-	}else {
-		emailToken="verified-email";
-		user.setStatus("Active");
-		user.setEmailVerificationStatus("VERIFIED");
-		}
-	user.setToken(null);
-	tokObj.setUser(null);
-	userRepo.save(user);
-	
-	Notification notification=new Notification();
-	notification.setIsRead("no");
-	notification.setTitle("welcome");
-	notification.setMessage("Your email is verified now u can login in your account");
-	notification.setTime(LocalDateTime.now());
-	notification.setUser(user);
-	notificationRepo.save(notification);
-	
-	tokRepo.delete(tokObj);
-	 return emailToken;
-	 
-}
+	public String verifyEmail(String token) {
 
+	    Token tokObj = tokRepo.findByToken(token);
+
+	    if (tokObj == null) {
+	        return "invalid-email";
+	    }
+
+	    com.isrdc.entities.User user = tokObj.getUser();
+
+	    if (user == null) {
+	        return "invalid-email";
+	    }
+
+	    String emailToken;
+
+	    if (LocalDateTime.now().isAfter(tokObj.getExpiryTime())) {
+	        emailToken = "expired-email";
+
+	    } else if ("Active".equals(user.getStatus())) {
+	        emailToken = "alreadyverified-email";
+
+	    } else {
+	        emailToken = "verified-email";
+	        user.setStatus("Active");
+	        user.setEmailVerificationStatus("VERIFIED");
+	        eventPublisher.publish(user.getUserId());
+	    }
+
+	    user.setToken(null);
+	    tokObj.setUser(null);
+
+	    userRepo.save(user);
+	    tokRepo.delete(tokObj);
+
+	    Notification notification = new Notification();
+	    notification.setIsRead("no");
+	    notification.setTitle("Welcome");
+	    notification.setMessage(
+	        "Your email is verified now. You can login into your account."
+	    );
+	    notification.setTime(LocalDateTime.now());
+	    notification.setUser(user);
+
+	    notificationRepo.save(notification);
+
+	    return emailToken;
+	}
 
  public LoginHistoryDto createLoginHistoryAndActivityLogs(String email,HttpServletRequest req) {
 	 com.isrdc.entities.User  user=userRepo.findByEmail(email);
@@ -310,6 +324,7 @@ public String verifyToken(String token) {
     	user.setToken(null);
     	tokObj.setUser(null);
     	userRepo.save(user);
+   
     	tokRepo.delete(tokObj);   
         return "expired-token";
     }

@@ -1,7 +1,7 @@
 package com.isrdc.services;
-
+import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
-import java.util.List;
+
 import java.util.Map;
 
 import org.springframework.beans.BeanUtils;
@@ -14,14 +14,16 @@ import com.isrdc.dtos.UserDto;
 import com.isrdc.dtos.UserProfileDto;
 import com.isrdc.entities.User;
 import com.isrdc.entities.UserProfile;
+import com.isrdc.events.UserDataPublisher;
 import com.isrdc.repos.UserProfileRepo;
 import com.isrdc.repos.UserRepo;
 
-import jakarta.transaction.Transactional;
+
 
 @Service
 public class UserProfileService {
-
+	@Autowired
+	private UserDataPublisher eventPublisher;
 	@Autowired
 	private UserProfileRepo repo;
 	@Autowired 
@@ -49,6 +51,7 @@ public class UserProfileService {
 
 	       // Convert complete User object into UserDto
 	      userRepo.save(user);
+	     
 	        notServ.createNotification(
 	            userId,
 	            "Profile Updated Successfully",
@@ -84,8 +87,9 @@ try {
 	    userProfile.setSkills(dto.getSkills());
 	    userProfile.setAddress(dto.getAddress());
 	    userProfile.setBio(dto.getBio());
-
+	    eventPublisher.publish(userId);
 	    return repo.save(userProfile);
+	   
 	}catch(Exception e) {
 		 throw e;
 	}

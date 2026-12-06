@@ -91,7 +91,7 @@ public WebMvcConfigurer corsConfigurer() {
 	                        "/signup",
 	                        "/verify-email",
 	                        "/signin",
-	                        "/verify-update-email","/resendupdate-verificationmail"
+	                        "/verify-update-email","/resendupdate-verificationmail","/get-resp"
 	                    )
 	                    .permitAll()
 	                    .anyRequest()
