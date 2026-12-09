@@ -23,8 +23,15 @@ public class LoginResponseDto {
 	private String token;
 	private Integer logId;
 	private AI_InsightsDto aiResp;
+	private LocalDateTime loginTime;
 	
 	
+	public LocalDateTime getLoginTime() {
+		return loginTime;
+	}
+	public void setLoginTime(LocalDateTime loginTime) {
+		this.loginTime = loginTime;
+	}
 	public AI_InsightsDto getAiResp() {
 		return aiResp;
 	}

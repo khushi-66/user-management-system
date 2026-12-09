@@ -35,7 +35,11 @@ export default function Login() {
         if (user?.role === "USER") {
             navigate("/user", { replace: true });
         } 
-        else if (user?.role === "ADMIN") {
+       
+    }
+
+     if (modaldata.title === "Welcome Back, Admin!") { 
+        if (user?.role === "ADMIN") {
             navigate("/admin", { replace: true });
         }
     }
@@ -88,31 +92,22 @@ export default function Login() {
 
     // Handle Login
     const handleLogin = async (e) => {
-
-        e.preventDefault();
-
-        // Validate fields before API call
+       e.preventDefault();
+    // Validate fields before API call
         if (!handlevalidate("email", email)) return;
-
-        if (!handlevalidate("password", password)) return;
-
-        try {
-
-            setLoading(true);
-
-            const resp = await axios.post(
-                "http://localhost:9090/signin",
+       if (!handlevalidate("password", password)) return;
+       try {
+         setLoading(true);
+const resp = await axios.post( "http://localhost:9090/signin",
                 {
                     email: email.trim(),
                     password: password
                 }
             );
-
-            console.log("Login response :  ", resp.data.aiResp);
-          
-            if (resp.data.status === "success") {
-
-                resetSessionExpiredState();
+ console.log("Login response :  ", resp.data);
+          if (resp.data.status === "success") {
+               resetSessionExpiredState();
+                  if (user?.role === "USER") {
 
                 const loggedInUser = {
 
@@ -125,6 +120,7 @@ export default function Login() {
                     phone: resp.data.phone,
                     email: resp.data.email,
                     lastLogin: resp.data.lastLogin,
+                    loginTime:resp.data.loginTime,
                     logId: resp.data.logId || null,
                     unReadNotifications: resp.data.unreadNotifications || 0,
                     educations: resp.data.userEducations || [],
@@ -157,7 +153,6 @@ export default function Login() {
                             resp.data.userProfile?.profileUrl || ""
                     }
                 };
-
                 // Save login data
                 localStorage.removeItem("token");
                 localStorage.removeItem("user");
@@ -182,7 +177,6 @@ export default function Login() {
                 setPassword("");
 
                 console.log("Logged-in user:", loggedInUser);
-
                 // Success modal
                 setModalData({
                     type: "success",
@@ -193,6 +187,81 @@ export default function Login() {
                 });
 
                 setShowModal(true);
+            }
+              else {
+                   
+                 const loggedInAdmin = {
+
+                    id: resp.data.adminId,
+                    name: resp.data.username,
+                    role: resp.data.role,
+                    emailVerificationStatus:resp.data.emailVerificationStatus,
+                    phoneVerificationStatus:resp.data.phoneVerificationStatus,
+                    status: resp.data.accountStatus,
+                    phone: resp.data.phone,
+                    email: resp.data.email,
+                    lastLogin: resp.data.lastLogin,
+                    loginTime:resp.data.loginTime,
+                    logId: resp.data.logId || null,
+                    unReadNotifications: resp.data.unreadNotifications || 0,
+                    educations: resp.data.userEducations || [],
+                    profile: {
+                        profileId:
+                            resp.data.userProfile?.profileId || null,
+
+                        bio:
+                            resp.data.userProfile?.bio || "",
+
+                        profession:
+                            resp.data.userProfile?.profession || "",
+
+                        dob:
+                            resp.data.userProfile?.dob || null,
+
+                        age:
+                            resp.data.userProfile?.age || null,
+
+                        address:
+                            resp.data.userProfile?.address || "",
+                        
+                        careerInterests:
+                            resp.data.userProfile?.careerInterests || "",
+                        
+                        skills:
+                            resp.data.userProfile?.skills || [],
+
+                        profileUrl:
+                            resp.data.userProfile?.profileUrl || ""
+                    }
+                };
+                // Save login data
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                localStorage.setItem(
+                    "token",
+                    resp.data.token
+                );
+             
+                localStorage.setItem(
+                    "user",
+                    JSON.stringify(loggedInAdmin)
+                );
+                  updateUser(loggedInAdmin);
+             
+                // Clear input fields
+                setEmail("");
+                setPassword("");
+  console.log("Logged-in user:", loggedInUser);
+            // Success modal
+                setModalData({
+                    type: "success",
+                    msg: "You have successfully logged in to the Admin Dashboard. Manage users, monitor activities, and track system performance from here.",
+                    title: "Welcome Back, Admin!"
+                });
+
+                setShowModal(true);
+            }
+                
 
             } else {
 

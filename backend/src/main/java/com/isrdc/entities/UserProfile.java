@@ -98,10 +98,17 @@ public class UserProfile {
     > skills;
 
     // One-to-One relationship with AI Insights
-    @OneToOne(mappedBy = "userProfile", fetch = FetchType.LAZY)
-    private AI_Insights aiInsights;
+    @OneToMany(
+            mappedBy = "userProfile",
+            fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL
+        )
+        private List<AI_Insights> aiInsights;
 
-    // One User has one UserProfile
+
+   
+
+	// One User has one UserProfile
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", unique = true)
     private User user;
@@ -208,15 +215,17 @@ public class UserProfile {
         this.skills = skills;
     }
 
-    public AI_Insights getAiInsights() {
-        return aiInsights;
-    }
+   
 
-    public void setAiInsights(AI_Insights aiInsights) {
-        this.aiInsights = aiInsights;
-    }
+    public List<AI_Insights> getAiInsights() {
+		return aiInsights;
+	}
 
-    public User getUser() {
+	public void setAiInsights(List<AI_Insights> aiInsights) {
+		this.aiInsights = aiInsights;
+	}
+
+	public User getUser() {
         return user;
     }
 

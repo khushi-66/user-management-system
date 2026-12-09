@@ -75,6 +75,43 @@ public class UserProfileService {
 	   
 	}
 	
+	
+	@Transactional
+	public double calculateProfilePercentage(Integer profileId) {
+
+	    UserProfileDto profile = findUserProfile(profileId);
+           User user= userRepo.findById(profileId).get();
+	    if (profile == null) {
+	        return 0.0;
+	    }
+
+	    int totalFields = 7;
+	    int completedFields = 0;
+
+	    if (user.getName() != null && !user.getName().isBlank())
+	        completedFields++;
+
+	    if (user.getEmail() != null && !user.getEmail().isBlank())
+	        completedFields++;
+
+	    if (user.getPhone() != null && !user.getPhone().isBlank())
+	        completedFields++;
+
+	    if (profile.getProfession() != null && !profile.getProfession().isBlank())
+	        completedFields++;
+
+	    if (profile.getBio() != null && !profile.getBio().isBlank())
+	        completedFields++;
+
+	    if (profile.getAddress() != null && !profile.getAddress().isBlank())
+	        completedFields++;
+
+	    if (profile.getSkills() != null && !profile.getSkills().isEmpty())
+	        completedFields++;
+
+	    return (double) Math.round((completedFields * 100.0) / totalFields);
+	}
+	
 	@Transactional
 	public UserProfile saveUserProfile(Integer userId, UserProfileDto dto) {
 try {

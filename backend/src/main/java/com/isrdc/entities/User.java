@@ -68,6 +68,9 @@ public class User {
 	@OneToMany(mappedBy="user",cascade=CascadeType.ALL)
 	private List<ActivityLog>activityLogs;
 	
+	@OneToMany(mappedBy = "user")
+	private List<LoginAttempts> loginAttempts;
+	
 	@OneToMany(mappedBy="user",cascade=CascadeType.ALL)
 	private List< Notification>notifications;
 	
@@ -88,6 +91,12 @@ public class User {
 	
 	
 	
+	public List<LoginAttempts> getLoginAttempts() {
+		return loginAttempts;
+	}
+	public void setLoginAttempts(List<LoginAttempts> loginAttempts) {
+		this.loginAttempts = loginAttempts;
+	}
 	public Token getToken() {
 		return token;
 	}

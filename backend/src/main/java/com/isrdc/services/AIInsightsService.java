@@ -39,24 +39,39 @@ private UserProfileService profileServ;
 private UserDataPublisher eventPublisher;
 @Autowired
 private UserService userServ;
+@Autowired
+private NotificationService notServ;
 
-@Transactional
+
 public void saveAndgenerate_Insights(Integer profileId) {
 
-	AI_InsightsDto dto=getAIInsightsResponse(profileId);
     UserProfile profile = profileRepo.findById(profileId)
             .orElseThrow(() ->
                     new RuntimeException("User profile not found"));
 
-    // Check whether AI insights already exist
-    AI_Insights aiInsights = repo
-            .findByUserProfile_ProfileId(profileId)
-            .orElseGet(AI_Insights::new);
+    AI_Insights aiInsights = new AI_Insights();
+            
 
-    // Set profile relationship
     aiInsights.setUserProfile(profile);
 
-    // Update AI insights fields
+    AI_InsightsDto dto;
+
+    // AI response generation
+    try {
+        dto = getAIInsightsResponse(profileId);
+
+    } catch (Exception e) {
+
+        aiInsights.setInsightsStatus("failed");
+        aiInsights.setCreatedAt(LocalDateTime.now());
+        repo.save(aiInsights);
+
+        System.err.println("AI generation failed: " + e.getMessage());
+
+        return;
+    }
+
+    // Save successful response
     aiInsights.setProfileSummary(dto.getProfileSummary());
     aiInsights.setKeyStrengths(dto.getKeyStrengths());
     aiInsights.setCareerRecommendations(dto.getCareerRecommendations());
@@ -65,16 +80,20 @@ public void saveAndgenerate_Insights(Integer profileId) {
     aiInsights.setProjectRecommendations(dto.getProjectRecommendations());
     aiInsights.setCareerSuggestions(dto.getCareerSuggestions());
     aiInsights.setOverallAssessment(dto.getOverallAssessment());
-    aiInsights.setGeneratedAt(LocalDateTime.now());
-    aiInsights.setInsightsStatus("Generated");
 
-    // Save existing record or insert new record
+    aiInsights.setInsightsStatus("generated");
+    aiInsights.setCreatedAt(LocalDateTime.now());
     repo.save(aiInsights);
-
-    profile.setAiInsights(aiInsights);
     profileRepo.save(profile);
-  
+
+    notServ.createNotification(
+        profileId,
+        "AI Insights Updated",
+        "Your AI-powered career insights have been successfully generated."
+    );
 }
+
+
 
 
 @Transactional
@@ -368,11 +387,18 @@ if ("MAX_TOKENS".equalsIgnoreCase(finishReason)
 
 @Transactional
 public AI_InsightsDto fetchAIInsights(Integer profileId) {
-	AI_Insights ai = repo.findByUserProfile_ProfileId(profileId)
-		    .orElseThrow(() ->
-		        new RuntimeException("AI Insights not found for profile: " + profileId)
-		    );
-	  AI_InsightsDto dto=new AI_InsightsDto();
+	 AI_Insights ai = repo.
+			 findFirstByUserProfile_ProfileIdAndInsightsStatusIgnoreCaseOrderByCreatedAtDesc(
+	                    profileId,
+	                    "generated"
+	            )
+	            .orElseThrow(() ->
+	                    new RuntimeException(
+	                            "No successful AI Insights found for profile: "
+	                            + profileId
+	                    )
+	            );
+	 AI_InsightsDto dto=new AI_InsightsDto();
 	  BeanUtils.copyProperties(ai, dto);
 	  return dto;
 }

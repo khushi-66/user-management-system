@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.isrdc.dtos.AI_InsightsDto;
+import com.isrdc.dtos.AdminLoginResponseDto;
 import com.isrdc.dtos.LoginHistoryDto;
 import com.isrdc.dtos.LoginResponseDto;
 import com.isrdc.dtos.NotificationDto;
@@ -42,6 +44,7 @@ import com.isrdc.services.UserService;
 import com.isrdc.services.AIInsightsService;
 import com.isrdc.services.ActivityService;
 import com.isrdc.services.AuthService;
+import com.isrdc.services.LoginAttemptsService;
 import com.isrdc.services.LoginHistoryService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,6 +65,8 @@ public class AuthRestController {
 	@Autowired
 	private RoleService roleServ;
 	@Autowired
+	private LoginAttemptsService attemptServ;
+	@Autowired
 	private UserProfileService profileServ;
 	@Autowired
 	private NotificationService notificationServ;
@@ -77,6 +82,7 @@ public class AuthRestController {
 	private UserEducationService eduServ;
 	@Autowired
 	private AIInsightsService aiServ;
+	
   @PostMapping("/signup")
   public ResponseEntity<?> signUp( @Valid @RequestBody UserDto user,BindingResult res) {
 	  if(res.hasErrors()) {
@@ -119,19 +125,76 @@ if(user != null) {
   @PostMapping("/signin")
   public ResponseEntity<?> signIn(@Valid @RequestBody UserDto dto,HttpServletRequest req) {
       System.out.println("========== SIGNIN API CALLED ==========");
-      System.out.println("Email: " + dto.getEmail());
+      String email=dto.getEmail();
+      String ipAddress = req.getRemoteAddr();
+      String userAgent = req.getHeader("User-Agent");
+     
+      if (attemptServ.isRateLimited(email, ipAddress)) {
+
+          attemptServ.saveAttempt(
+                  email,
+                  ipAddress,
+                  null,
+                  "RATE_LIMITED",
+                  "TOO_MANY_ATTEMPTS",
+                  userAgent
+          );
+
+          return ResponseEntity.status(429).body(Map.of(
+                  "status", "unsuccessful",
+                  "responseMsg", "Too many failed login attempts. Please try again after 15 minutes."
+          ));
+      }
+
+      // STEP 2: Find user
       UserDto userdto = userServ.findUser(dto.getEmail());
-        if (userdto == null) {
-          System.out.println("USER NOT FOUND");
+
+      if (userdto == null) {
+
+          attemptServ.saveAttempt(
+                  email,
+                  ipAddress,
+                  null,
+                  "FAILED",
+                  "USER_NOT_FOUND",
+                  userAgent
+          );
+            // Check whether this was the 5th failed attempt
+          if (attemptServ.isRateLimited(email, ipAddress)) {
+              return ResponseEntity.status(429).body(Map.of(
+                      "status", "unsuccessful",
+                      "responseMsg", "Too many failed login attempts. Please try again after 15 minutes."
+              ));
+          }
+
           return ResponseEntity.ok(Map.of(
                   "status", "unsuccessful",
                   "responseMsg", "Invalid email or password"
+          ));
+      }   
+      
+      LocalDateTime previousLogin = userdto.getLastloginAt();
+      
+      String accountStatus = userdto.getStatus();
+
+      if (accountStatus == null) {
+          return ResponseEntity.ok(Map.of(
+              "status", "unsuccessful",
+              "responseMsg", "Invalid email or password"
           ));
       }
 System.out.println("DATABASE STATUS: [" + userdto.getStatus() + "]");
 //deleted CHECK
 if ("Deleted".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== DELETED USER - LOGIN BLOCKED ==========");
+attemptServ.saveAttempt(
+	    email,
+	    ipAddress,
+	    userdto.getUserId(),
+	    "FAILED",
+	    "ACCOUNT_DELETED",
+	    userAgent
+	);
 return ResponseEntity.ok(Map.of(
             "status", "unsuccessful",
             "responseMsg", "This account has been deleted and is no longer active. Please contact support if you believe this is a mistake.",
@@ -141,6 +204,14 @@ return ResponseEntity.ok(Map.of(
 // INACTIVE CHECK
       if ("InActive".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== INACTIVE USER - LOGIN BLOCKED ==========");
+attemptServ.saveAttempt(
+	    email,
+	    ipAddress,
+	    userdto.getUserId(),
+	    "FAILED",
+	    "ACCOUNT_INACTIVE",
+	    userAgent
+	);
 return ResponseEntity.ok(Map.of(
                   "status", "unsuccessful",
                   "responseMsg", "Please verify your email before logging in.",
@@ -151,6 +222,14 @@ return ResponseEntity.ok(Map.of(
       // BLOCKED CHECK
       if ("Blocked".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== BLOCKED USER - LOGIN BLOCKED ==========");
+attemptServ.saveAttempt(
+	    email,
+	    ipAddress,
+	    userdto.getUserId(),
+	    "FAILED",
+	    "ACCOUNT_BLOCKED",
+	    userAgent
+	);
 return ResponseEntity.ok(Map.of(
                   "status", "unsuccessful",
                   "responseMsg", "Your account has been blocked. Please contact administrator.",
@@ -162,49 +241,156 @@ return ResponseEntity.ok(Map.of(
 
       // ONLY ACTIVE USER WILL REACH HERE
       System.out.println("========== STATUS OK - AUTHENTICATING ==========");
-UsernamePasswordAuthenticationToken token =
-              new UsernamePasswordAuthenticationToken(
-                      dto.getEmail(),
-                      dto.getPassword()
-              );
-Authentication auth = authmanager.authenticate(token);
+      UsernamePasswordAuthenticationToken token =
+              new UsernamePasswordAuthenticationToken(email, dto.getPassword());
+
+      Authentication auth;
+
+      try {
+          auth = authmanager.authenticate(token);
+
+      } catch (AuthenticationException e) {
+
+          attemptServ.saveAttempt(
+                  email,
+                  ipAddress,
+                  userdto.getUserId(),
+                  "FAILED",
+                  "INVALID_PASSWORD",
+                  userAgent
+          );
+
+          // Check immediately after saving failed attempt
+          if (attemptServ.isRateLimited(email, ipAddress)) {
+              return ResponseEntity.status(429).body(Map.of(
+                      "status", "unsuccessful",
+                      "responseMsg", "Too many failed login attempts. Please try again after 15 minutes."
+              ));
+          }
+
+          return ResponseEntity.ok(Map.of(
+                  "status", "unsuccessful",
+                  "responseMsg", "Invalid email or password"
+          ));
+      } 
 if (auth.isAuthenticated()) {
+	 attemptServ.saveAttempt(
+             email,
+             ipAddress,
+             userdto.getUserId(),
+             "SUCCESS",
+             null,
+             userAgent
+     );
  String jwtToken = jwtServ.generateToken(dto.getEmail());
 userServ.updateLastloginUser(dto.getEmail());
       LoginHistoryDto logindto=    authServ.createLoginHistoryAndActivityLogs(dto.getEmail(),req);
-          System.out.println("loginhistory added and activity added");
-          RoleDto roledto = roleServ.getRoleByUserId(userdto.getUserId());
-          System.out.println("roledto fetching end");
-         //      response preparing
-        System.out.println("unReadNotifications count "+notificationServ.unReadNotificationCount(userdto.getUserId(), "no"));
+       RoleDto roledto = roleServ.getRoleByUserId(userdto.getUserId());
+          String roleName=roledto.getName();
           UserProfileDto userProfiledto=profileServ.findUserProfile(userdto.getUserId());
+          List<UserEducationdto>educations=eduServ.fetchAllEducation(userProfiledto.getProfileId());
           
- System.out.println("loginHistory :  "+logindto.getBrowserName());
- 
- List<UserEducationdto>educations=eduServ.fetchAllEducation(userProfiledto.getProfileId());
- AI_InsightsDto aiResp=aiServ.fetchAIInsights(userProfiledto.getProfileId());
+ if(roleName.equals("ADMIN") ) {
+	   System.out.println("roleName :  "+roleName);
+	   AdminLoginResponseDto adminResp = new AdminLoginResponseDto();
 
-  LoginResponseDto response=new LoginResponseDto();
-         response.setPhoneVerificationStatus(userdto.getPhoneVerificationStatus());
-         response.setEmailVerificationStatus(userdto.getEmailVerificationStatus());
-         response.setUserEducations(educations);
-         response.setAccountStatus(userdto.getStatus());
-         response.setEmail(userdto.getEmail());
-         response.setUnreadNotifications(notificationServ.unReadNotificationCount(userdto.getUserId(), "no"));
-         response.setPhone(userdto.getPhone());
-         response.setResponseMsg("login successfull");
-         response.setRole(roledto.getName());
-         response.setStatus("success");
-         response.setToken(jwtToken);
-         response.setAiResp(aiResp);
-         response.setUserId(userdto.getUserId());
-         response.setUsername(userdto.getName());
-         response.setUserProfile(userProfiledto);
-         response.setLogId(logindto.getLoginId());
-         response.setLastLogin(LocalDateTime.now());
-         
-         System.out.println(response.getUnreadNotifications());
-         return ResponseEntity.ok(response);
+	    // Admin basic information
+	    adminResp.setAdminId(userdto.getUserId());
+	    adminResp.setUsername(userdto.getName());
+	    adminResp.setEmail(userdto.getEmail());
+	    adminResp.setPhone(userdto.getPhone());
+
+	    // Authentication
+	    adminResp.setToken(jwtToken);
+	    adminResp.setRole(roleName);
+	    adminResp.setAccountStatus(accountStatus);
+
+	    // Verification status
+	    adminResp.setEmailVerificationStatus(
+	        userdto.getEmailVerificationStatus()
+	    );
+
+	    adminResp.setPhoneVerificationStatus(
+	        userdto.getPhoneVerificationStatus()
+	    );
+
+
+	    // Education information
+	    adminResp.setUserEducations(
+	        educations != null ? educations : List.of()
+	    );
+
+	    // Notification count
+	    adminResp.setUnreadNotifications(
+	        notificationServ.unReadAdminNotificationCount(
+	            userdto.getUserId(), "no"
+	        )
+	    );
+	    
+	    if (userProfiledto != null) {
+	        adminResp.setUserProfile(userProfiledto);
+	        adminResp.setProfilePercentage(
+	            profileServ.calculateProfilePercentage(userProfiledto.getProfileId())
+	        );
+	    } else {
+	        adminResp.setProfilePercentage(0.0);
+	    }
+	    
+	    // Login history
+	    adminResp.setLogId(logindto.getLoginId());
+
+	    // Current login time
+	    adminResp.setLastLogin(previousLogin);
+	    adminResp.setLoginTime(LocalDateTime.now());
+	    // Response
+	    adminResp.setResponseMsg("Admin login successful");
+	    adminResp.setStatus("success");
+
+	    return ResponseEntity.ok(adminResp);
+	    
+	    }
+ 
+ if(roleName.equals("USER") ) {
+	  System.out.println("roleName :  "+roleName);
+	   //      response preparing
+
+AI_InsightsDto aiResp=null;
+
+
+try {
+    aiResp = aiServ.fetchAIInsights(userProfiledto.getProfileId());
+
+} catch (Exception e) {
+    System.err.println(
+        "AI Insights not available for profile: "
+        + userProfiledto.getProfileId()
+    );
+
+    System.err.println("Reason: " + e.getMessage());
+}
+	   LoginResponseDto response=new LoginResponseDto();
+       response.setPhoneVerificationStatus(userdto.getPhoneVerificationStatus());
+       response.setEmailVerificationStatus(userdto.getEmailVerificationStatus());
+       response.setUserEducations(educations);
+       response.setAccountStatus(accountStatus);
+       response.setEmail(userdto.getEmail());
+       response.setUnreadNotifications(notificationServ.unReadNotificationCount(userdto.getUserId(), "no"));
+       response.setPhone(userdto.getPhone());
+       response.setResponseMsg("login successfull");
+       response.setRole(roledto.getName());
+       response.setStatus("success");
+       response.setToken(jwtToken);
+       response.setAiResp(aiResp);
+       response.setUserId(userdto.getUserId());
+       response.setUsername(userdto.getName());
+       response.setUserProfile(userProfiledto);
+       response.setLoginTime(LocalDateTime.now());
+       response.setLogId(logindto.getLoginId());
+       response.setLastLogin(previousLogin);
+       return ResponseEntity.ok(response);
+ }
+ 
+  
       }
 return ResponseEntity.ok(Map.of(
               "status", "unsuccessful",

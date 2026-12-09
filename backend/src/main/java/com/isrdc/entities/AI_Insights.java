@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -19,9 +20,6 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name="AI_Insights")
 public class AI_Insights {
-
-	
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer insightId;
@@ -67,29 +65,23 @@ public class AI_Insights {
     // AI generation status
     private String insightsStatus;
 
-    private LocalDateTime generatedAt;
+    private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
+   
 
     // One-to-One with UserProfile
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-        name = "profile_id",
-        nullable = false,
-        unique = true
-    )
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_id", nullable = false)
     private UserProfile userProfile;
+
 
     @PrePersist
     public void onCreate() {
-        generatedAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+        createdAt = LocalDateTime.now();
+       
     }
 
-    @PreUpdate
-    public void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+  
 
     public Integer getInsightId() {
         return insightId;
@@ -171,23 +163,20 @@ public class AI_Insights {
         this.insightsStatus = insightsStatus;
     }
 
-    public LocalDateTime getGeneratedAt() {
-        return generatedAt;
-    }
 
-    public void setGeneratedAt(LocalDateTime generatedAt) {
-        this.generatedAt = generatedAt;
-    }
+    public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
 
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
 
-    public UserProfile getUserProfile() {
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+
+
+	public UserProfile getUserProfile() {
         return userProfile;
     }
 

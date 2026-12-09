@@ -2,7 +2,7 @@ package com.isrdc.services;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.Optional;
+
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,43 +10,40 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.isrdc.dtos.LoginHistoryDto;
-import com.isrdc.dtos.RoleDto;
+
 import com.isrdc.dtos.UserDto;
-import com.isrdc.dtos.UserDto;
+
 import com.isrdc.entities.ActivityLog;
 import com.isrdc.entities.LoginHistory;
 import com.isrdc.entities.Notification;
 import com.isrdc.entities.Role;
 import com.isrdc.entities.Token;
 import com.isrdc.entities.UserProfile;
-import com.isrdc.events.UserDataPublisher;
-import com.isrdc.exceptions.EmailAlreadyVerifiedException;
-import com.isrdc.exceptions.InvalidTokenException;
+
 import com.isrdc.exceptions.RoleNotFoundException;
-import com.isrdc.exceptions.TokenExpiredException;
 import com.isrdc.repos.ActivityLogRepo;
 import com.isrdc.repos.LoginHistoryRepo;
 import com.isrdc.repos.NotificationRepo;
-import com.isrdc.repos.PasswordResetRepo;
+
 import com.isrdc.repos.RoleRepo;
 import com.isrdc.repos.TokenRepo;
-import com.isrdc.repos.UserProfileRepo;
+
 import com.isrdc.repos.UserRepo;
 import com.isrdc.utils.EmailSender;
 import com.isrdc.utils.TokenGenerator;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+
+
 
 @Service
 public class AuthService implements UserDetailsService {
-@Autowired
-private UserDataPublisher eventPublisher;
+
 	@Autowired
 	private UserRepo userRepo;
 	@Autowired
@@ -79,7 +76,7 @@ private UserDataPublisher eventPublisher;
 	}
 	
 	
-	
+	@Transactional
 	public void signupUser(UserDto dto) {
 		com.isrdc.entities.User user=new com.isrdc.entities.User();
 		Role role=roleRepo.findByName("USER");
@@ -112,16 +109,19 @@ private UserDataPublisher eventPublisher;
 	}
 	
 	
-	
+	@Transactional
 	public void reSendVerificationMail(String email) {
 		com.isrdc.entities.User user=userRepo.findByEmail(email);
 		System.out.println(user);
 		if(user==null){
 		    throw new UsernameNotFoundException("User not found");
 		}
+		if ("VERIFIED".equalsIgnoreCase(user.getEmailVerificationStatus())) {
+		    throw new IllegalStateException("Email is already verified");
+		}
 		
 		String token=tokGen.generateToken();
-		System.out.println("Token = "+token);
+		
 		 Token tokenObj=tokRepo.findByUser(user);
 		 if(tokenObj==null) {
 			 tokenObj=new Token();
@@ -136,6 +136,7 @@ private UserDataPublisher eventPublisher;
 			 sender.sendVerificationMail(user.getEmail(), user.getName(), token);
 	}
 	
+	@Transactional
 	public void SendPasswordResetMail(String email) {
 		com.isrdc.entities.User user=userRepo.findByEmail(email);
 		System.out.println(user);
@@ -153,11 +154,9 @@ private UserDataPublisher eventPublisher;
 			tokenObj.setUser(user);
 			user.setToken(tokenObj);
 			 userRepo.save(user);
-			 System.out.println("user saved....");
-			 System.out.println(tokenObj);
-			 System.out.println(user);
+			 
 			 sender.sendPasswordResetMail(user.getEmail(), user.getName(), token);
-			 System.out.println("email sent");
+			
 			 }else {
 				 
 				 dbtokenObj.setToken(token);
@@ -166,16 +165,14 @@ private UserDataPublisher eventPublisher;
 					user.setToken(dbtokenObj);
 					 userRepo.save(user);
 					 
-					 System.out.println("user saved....");
-					 System.out.println(dbtokenObj);
-					 System.out.println(user);
+					
 					 sender.sendPasswordResetMail(user.getEmail(), user.getName(), token);
 					 System.out.println("email sent");
 				 
 			 }
 	}
 	
-	
+	@Transactional
 	public String verifyEmail(String token) {
 
 	    Token tokObj = tokRepo.findByToken(token);
@@ -195,14 +192,24 @@ private UserDataPublisher eventPublisher;
 	    if (LocalDateTime.now().isAfter(tokObj.getExpiryTime())) {
 	        emailToken = "expired-email";
 
-	    } else if ("Active".equals(user.getStatus())) {
+	    } else if ("Active".equalsIgnoreCase(user.getStatus())) {
 	        emailToken = "alreadyverified-email";
 
 	    } else {
 	        emailToken = "verified-email";
 	        user.setStatus("Active");
 	        user.setEmailVerificationStatus("VERIFIED");
-	        eventPublisher.publish(user.getUserId());
+	        Notification notification = new Notification();
+		    notification.setIsRead("no");
+		    notification.setTitle("Welcome Back");
+		    notification.setMessage(
+		        "Your email is verified now. You can login into your account."
+		    );
+		    notification.setTime(LocalDateTime.now());
+		    notification.setUser(user);
+
+		    notificationRepo.save(notification);
+	       
 	    }
 
 	    user.setToken(null);
@@ -211,20 +218,12 @@ private UserDataPublisher eventPublisher;
 	    userRepo.save(user);
 	    tokRepo.delete(tokObj);
 
-	    Notification notification = new Notification();
-	    notification.setIsRead("no");
-	    notification.setTitle("Welcome");
-	    notification.setMessage(
-	        "Your email is verified now. You can login into your account."
-	    );
-	    notification.setTime(LocalDateTime.now());
-	    notification.setUser(user);
-
-	    notificationRepo.save(notification);
+	   
 
 	    return emailToken;
 	}
-
+	
+	@Transactional
  public LoginHistoryDto createLoginHistoryAndActivityLogs(String email,HttpServletRequest req) {
 	 com.isrdc.entities.User  user=userRepo.findByEmail(email);
 	 if(user == null) {
@@ -252,7 +251,7 @@ private UserDataPublisher eventPublisher;
 	 return dto;
 }
  
- 
+	@Transactional
  public String getDeviceName(String userAgent) {
 
 	    if (userAgent == null) {
@@ -282,6 +281,7 @@ private UserDataPublisher eventPublisher;
 	    return "Unknown";
 	}
  
+	@Transactional
  public String getBrowserName(String userAgent) {
 	 System.out.println(userAgent);
 	 if(userAgent == null) {
@@ -309,6 +309,8 @@ if (userAgent.contains("Chrome/")) {
 	 
 	 return "Unknown";
  }
+	
+	@Transactional
 public String verifyToken(String token) {
 
     Token tokObj = tokRepo.findByToken(token);
@@ -319,6 +321,10 @@ public String verifyToken(String token) {
         return "invalid-token";
     }
     com.isrdc.entities.User user=tokObj.getUser();
+    if (user == null) {
+        tokRepo.delete(tokObj);
+        return "invalid-token";
+    }
     if (LocalDateTime.now().isAfter(tokObj.getExpiryTime())) {
 
     	user.setToken(null);

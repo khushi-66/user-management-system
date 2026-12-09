@@ -54,6 +54,11 @@ public class NotificationService {
 		repo.save(notification);
 	}
 	
+	public long unReadAdminNotificationCount(Integer adminId,String unRead) {
+		long count=repo.countByUser_UserIdAndIsRead(adminId, unRead);
+		return count;
+	}
+	
 	public long unReadNotificationCount(Integer userId,String unRead) {
 		long count=repo.countByUser_UserIdAndIsRead(userId, unRead);
 		
