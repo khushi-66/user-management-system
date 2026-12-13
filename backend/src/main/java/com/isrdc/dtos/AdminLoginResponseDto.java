@@ -22,7 +22,61 @@ private String phone;
 private Integer logId;
 private Double profilePercentage;
 private LocalDateTime loginTime;
+private long activeUsers;
+private long totalUsers;
+private long blockedUsers;
+private long inActiveUsers;
+private long deletedUsers;
+private long loggedInUsers;
 
+
+public long getActiveUsers() {
+	return activeUsers;
+}
+
+public void setActiveUsers(long activeUsers) {
+	this.activeUsers = activeUsers;
+}
+
+public long getTotalUsers() {
+	return totalUsers;
+}
+
+public void setTotalUsers(long totalUsers) {
+	this.totalUsers = totalUsers;
+}
+
+public long getBlockedUsers() {
+	return blockedUsers;
+}
+
+public void setBlockedUsers(long blockedUsers) {
+	this.blockedUsers = blockedUsers;
+}
+
+public long getInActiveUsers() {
+	return inActiveUsers;
+}
+
+public void setInActiveUsers(long inActiveUsers) {
+	this.inActiveUsers = inActiveUsers;
+}
+
+public long getDeletedUsers() {
+	return deletedUsers;
+}
+
+public void setDeletedUsers(long deletedUsers) {
+	this.deletedUsers = deletedUsers;
+}
+
+public long getLoggedInUsers() {
+	return loggedInUsers;
+}
+
+public void setLoggedInUsers(long loggedInUsers) {
+	this.loggedInUsers = loggedInUsers;
+}
 
 public LocalDateTime getLoginTime() {
 	return loginTime;

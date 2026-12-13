@@ -1,6 +1,6 @@
 import { useContext ,useRef,useState} from "react";
 import { themeContext } from "../components/ThemeProvider";
-import './signup.css';
+import '../css/signup.css';
 import { Link, useNavigate } from "react-router-dom";
 import axios from 'axios';
 import Modal from '../components/Modal';

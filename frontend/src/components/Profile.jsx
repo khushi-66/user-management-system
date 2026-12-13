@@ -4,23 +4,48 @@ import Modal from "./Modal";
 import { themeContext } from "./ThemeProvider";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { useUser } from "./UserProvider";
+import { useAdmin } from "./AdminProvider";
 
 export default function Profile() {
     const [selectedEducationId, setSelectedEducationId] = useState(null);
+    const{user}=useUser();
 const photoInputRef = useRef(null);
     const { fetchNotifications,refreshUser,fetchEducation,
-        user,
         updateUser,updateAiResponse,refreshAIResponse,
         aiResponse,notifications
         ,updateUnReadNotifications } = useUser();
-    const { darkmode } = useContext(themeContext);
 const emailVerificationStatus =  user?.emailVerificationStatus;
-const phoneVerificationStatus = user?.phoneVerificationStatus;
-const isEmailVerified = emailVerificationStatus === "VERIFIED";
+ const phoneVerificationStatus = user?.phoneVerificationStatus;
+const  profile = user?.profile || {};
+const    educationList = user?.educations || [];
+       const isProfileComplete = Boolean(
+        user?.name?.trim() &&
+        user?.email?.trim() &&
+        user?.phone?.trim() &&
+        profile.profession?.trim()
+    );
+     const [personalForm, setPersonalForm] = useState(() => ({
+        profileId: profileId || null,
+        name: user?.name || "",
+        email: user?.email || "",
+        phone: user?.phone || "",
+        profession: profile.profession || "",
+        bio: profile.bio || "",
+        profileUrl: profile.profileUrl || "",
+        dob: profile.dob.split("T")[0] || "",
+        age: profile.age || "",
+        address: profile.address || "",
+        skills: Array.isArray(profile.skills)
+            ? profile.skills.join(", ")
+            : profile.skills || "",
+        careerInterests: Array.isArray(profile.careerInterests)
+            ? profile.careerInterests.join(", ")
+            : profile.careerInterests || ""
+    }));
+    const isEmailVerified = emailVerificationStatus === "VERIFIED";
 const isPhoneVerified = phoneVerificationStatus === "VERIFIED";
- const profile = user?.profile || {};
-    const profileId = profile.profileId;
-    const educationList = user?.educations || [];
+ const profileId = profile.profileId;
+ const { darkmode } = useContext(themeContext);
     const [showModal, setShowModal] = useState(false);
     const [modalData, setModalData] = useState({
         title: "",
@@ -246,24 +271,7 @@ const handlePhoneOtpPaste = (e) => {
 };
 
 
-    const [personalForm, setPersonalForm] = useState(() => ({
-        profileId: profileId || null,
-        name: user?.name || "",
-        email: user?.email || "",
-        phone: user?.phone || "",
-        profession: profile.profession || "",
-        bio: profile.bio || "",
-        profileUrl: profile.profileUrl || "",
-        dob: profile.dob.split("T")[0] || "",
-        age: profile.age || "",
-        address: profile.address || "",
-        skills: Array.isArray(profile.skills)
-            ? profile.skills.join(", ")
-            : profile.skills || "",
-        careerInterests: Array.isArray(profile.careerInterests)
-            ? profile.careerInterests.join(", ")
-            : profile.careerInterests || ""
-    }));
+   
 
     // ---------------------------------
     // EDUCATION STATE
@@ -290,12 +298,7 @@ const handlePhoneOtpPaste = (e) => {
     // PROFILE COMPLETENESS
     // ---------------------------------
 
-    const isProfileComplete = Boolean(
-        user?.name?.trim() &&
-        user?.email?.trim() &&
-        user?.phone?.trim() &&
-        profile.profession?.trim()
-    );
+  
 
  const confirmEmailEdit = () => {
     if (!validateEmail()) {

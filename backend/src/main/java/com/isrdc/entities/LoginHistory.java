@@ -21,6 +21,7 @@ public class LoginHistory {
 	
 	private LocalDateTime loginTime;
 	private LocalDateTime logoutTime;
+	private LocalDateTime lastActivityTime;
 	private String devicename;
 	private String IPaddress;
 	private String browserName;
@@ -28,6 +29,14 @@ public class LoginHistory {
 	@JoinColumn(name="user_id")
 	private User user;
 	
+	
+	
+	public LocalDateTime getLastActivityTime() {
+		return lastActivityTime;
+	}
+	public void setLastActivityTime(LocalDateTime lastActivityTime) {
+		this.lastActivityTime = lastActivityTime;
+	}
 	public User getUser() {
 		return user;
 	}

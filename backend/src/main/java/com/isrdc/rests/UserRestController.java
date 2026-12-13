@@ -25,6 +25,7 @@ import com.isrdc.dtos.UserDto;
 import com.isrdc.dtos.UserEducationdto;
 import com.isrdc.dtos.UserProfileDto;
 import com.isrdc.services.ActivityService;
+import com.isrdc.services.AdminService;
 import com.isrdc.services.AuthService;
 import com.isrdc.services.NotificationService;
 import com.isrdc.services.OTPService;
@@ -45,6 +46,8 @@ public class UserRestController {
    private UserService userServ;
    @Autowired
    private NotificationService notServ;
+   @Autowired
+   private AdminService adminServ;
    @Autowired
    private ActivityService actServ;
    @Autowired
@@ -185,6 +188,21 @@ public class UserRestController {
 					 "status","unsuccessfull",
 					 "responseMsg","failed to fatch user record"
 					)) ;  
+	 }
+	 
+	 @GetMapping("/admin-dashboard-statistics")
+	 public ResponseEntity<?> getDashboardStatistics() {
+		 Map<String, Long> statistics = Map.of(
+			        "totalUsers", adminServ.totalUsersCount(),
+			        "loggedInUsers", adminServ.currentLoggedInUser(),
+			        "activeUsers", adminServ.UserCountByStatus("ACTIVE"),
+			        "inActiveUsers", adminServ.UserCountByStatus("INACTIVE"),
+			        "blockedUsers", adminServ.UserCountByStatus("BLOCKED"),
+			        "deletedUsers", adminServ.UserCountByStatus("DELETED")
+			    );
+
+		 return  ResponseEntity.ok(statistics);
+
 	 }
 }
 	  

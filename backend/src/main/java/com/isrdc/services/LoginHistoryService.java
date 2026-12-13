@@ -28,13 +28,34 @@ private ActivityService actServ;
 		String userAgent=req.getHeader("User-Agent");
 		User user=userRepo.findById(id).get();
 		LoginHistory history=new LoginHistory();
-		history.setLogoutTime(LocalDateTime.now());
+		history.setLogoutTime(null);
 		history.setLoginTime(LocalDateTime.now());
+		history.setLastActivityTime(LocalDateTime.now());
 		history.setIPaddress(req.getRemoteAddr());
 		history.setBrowserName(serv.getBrowserName(userAgent));
 		history.setDevicename(serv.getDeviceName(userAgent));
 		history.setUser(user);
 		repo.save(history);
+	}
+	
+	public boolean updateLastActivity(Integer logId) {
+boolean flag=false;
+	    Optional<LoginHistory> optional = repo.findById(logId);
+
+	    if (optional.isPresent()) {
+
+	        LoginHistory history = optional.get();
+
+	        // Update only if session is not logged out
+	        if (history.getLogoutTime() == null) {
+
+	            history.setLastActivityTime(LocalDateTime.now());
+
+	            repo.save(history);
+	            flag=true;
+	        }
+	    }
+	    return flag;
 	}
 	
 	public void setLogoutTime(Integer logId) {

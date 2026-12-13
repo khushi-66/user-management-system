@@ -6,11 +6,12 @@ import { Link, useNavigate } from "react-router-dom";
 import lightLogo from "../assets/light-logo.png";
 import { resetSessionExpiredState } from "../api/axiosInstance";
 import { useUser } from "./UserProvider";
+import { useAdmin } from "./AdminProvider";
 
 export default function Login() {
   const{ user, setUser, clearUser, updateUser , aiResponse, setAiResponse, updateAIResponse} = useUser();
     const navigate = useNavigate();
-
+const{admin, setAdmin, clearAdmin, updateAdmin} = useAdmin();
     const [showmodal, setShowModal] = useState(false);
 
     const [modaldata, setModalData] = useState({
@@ -39,7 +40,7 @@ export default function Login() {
     }
 
      if (modaldata.title === "Welcome Back, Admin!") { 
-        if (user?.role === "ADMIN") {
+        if (admin?.role === "ADMIN") {
             navigate("/admin", { replace: true });
         }
     }
@@ -107,7 +108,7 @@ const resp = await axios.post( "http://localhost:9090/signin",
  console.log("Login response :  ", resp.data);
           if (resp.data.status === "success") {
                resetSessionExpiredState();
-                  if (user?.role === "USER") {
+                  if (resp.data.role === "USER") {
 
                 const loggedInUser = {
 
@@ -191,20 +192,30 @@ const resp = await axios.post( "http://localhost:9090/signin",
               else {
                    
                  const loggedInAdmin = {
+        id: resp.data.adminId,
+        name: resp.data.username,
+        role: resp.data.role,
 
-                    id: resp.data.adminId,
-                    name: resp.data.username,
-                    role: resp.data.role,
-                    emailVerificationStatus:resp.data.emailVerificationStatus,
-                    phoneVerificationStatus:resp.data.phoneVerificationStatus,
-                    status: resp.data.accountStatus,
-                    phone: resp.data.phone,
-                    email: resp.data.email,
-                    lastLogin: resp.data.lastLogin,
-                    loginTime:resp.data.loginTime,
-                    logId: resp.data.logId || null,
-                    unReadNotifications: resp.data.unreadNotifications || 0,
-                    educations: resp.data.userEducations || [],
+        email: resp.data.email,
+        phone: resp.data.phone,
+
+        emailVerificationStatus: resp.data.emailVerificationStatus,
+        phoneVerificationStatus: resp.data.phoneVerificationStatus,
+        status: resp.data.accountStatus,
+
+        totalUsers: resp.data.totalUsers || 0,
+        activeUsers: resp.data.activeUsers || 0,
+        blockedUsers: resp.data.blockedUsers || 0,
+        deletedUsers: resp.data.deletedUsers || 0,
+        inActiveUsers: resp.data.inActiveUsers || 0,
+        loggedInUsers: resp.data.loggedInUsers || 0,
+
+        lastLogin: resp.data.lastLogin,
+        loginTime: resp.data.loginTime,
+        logId: resp.data.logId || null,
+
+        unreadNotifications: resp.data.unreadNotifications || 0,
+        educations: resp.data.userEducations || [],
                     profile: {
                         profileId:
                             resp.data.userProfile?.profileId || null,
@@ -232,26 +243,22 @@ const resp = await axios.post( "http://localhost:9090/signin",
 
                         profileUrl:
                             resp.data.userProfile?.profileUrl || ""
-                    }
-                };
-                // Save login data
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                localStorage.setItem(
-                    "token",
-                    resp.data.token
-                );
-             
-                localStorage.setItem(
-                    "user",
-                    JSON.stringify(loggedInAdmin)
-                );
-                  updateUser(loggedInAdmin);
+                    },
+        profilePercentage: resp.data.profilePercentage || 0
+    };
+
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    localStorage.setItem("token", resp.data.token);
+    localStorage.setItem("user", JSON.stringify(loggedInAdmin));
+
+                  updateAdmin(loggedInAdmin);
              
                 // Clear input fields
                 setEmail("");
                 setPassword("");
-  console.log("Logged-in user:", loggedInUser);
+  console.log("Logged-in user:", loggedInAdmin);
             // Success modal
                 setModalData({
                     type: "success",

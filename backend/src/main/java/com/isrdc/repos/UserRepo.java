@@ -23,6 +23,9 @@ public interface UserRepo extends JpaRepository<User, Integer>{
   void updatePhoneNumber(@Param("userId") Integer userId,
                          @Param("phone") String phone);
   
+  long countByStatus(String status);
+ 
+  
   @Modifying
   @Transactional
   @Query("UPDATE User u SET u.email = :email WHERE u.userId = :userId")

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { themeContext } from "./ThemeProvider";
 import Modal from "./Modal";
 import axios from "axios";
+import axiosInstance from "../api/axiosInstance";
 
 export default function SessionManager() {
     const navigate = useNavigate();
@@ -59,6 +60,32 @@ useEffect(
                              clearInterval(interval);
                              };
                              }, []);
+
+useEffect(() => {
+     const token = localStorage.getItem("token");
+        const user = JSON.parse(localStorage.getItem("user"));
+     if (!token || !user?.logId) return;
+
+    const sendHeartbeat=async ()=>{
+ if(document.visibilityState!=="visible") return;
+ try{
+   const resp=await axiosInstance.post(
+        `/heartbeat/${user.logId}`
+    );
+    console.log("Heartbeat response:", resp.data.status);
+ }catch(error){
+    console.error("Error sending heartbeat:", error);
+ }
+    }
+
+    sendHeartbeat(); // Send immediately
+    const interval=setInterval(()=>{
+        sendHeartbeat();
+    },    1* 60 * 1000);
+    
+    return () => clearInterval(interval);
+    },[]);
+
 
     useEffect(() => {
         console.log("SESSION MANAGER MOUNTED");

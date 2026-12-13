@@ -43,6 +43,7 @@ import com.isrdc.services.UserProfileService;
 import com.isrdc.services.UserService;
 import com.isrdc.services.AIInsightsService;
 import com.isrdc.services.ActivityService;
+import com.isrdc.services.AdminService;
 import com.isrdc.services.AuthService;
 import com.isrdc.services.LoginAttemptsService;
 import com.isrdc.services.LoginHistoryService;
@@ -82,7 +83,8 @@ public class AuthRestController {
 	private UserEducationService eduServ;
 	@Autowired
 	private AIInsightsService aiServ;
-	
+	@Autowired
+	private AdminService adminServ;
   @PostMapping("/signup")
   public ResponseEntity<?> signUp( @Valid @RequestBody UserDto user,BindingResult res) {
 	  if(res.hasErrors()) {
@@ -292,8 +294,21 @@ userServ.updateLastloginUser(dto.getEmail());
           
  if(roleName.equals("ADMIN") ) {
 	   System.out.println("roleName :  "+roleName);
+	   long totalUser=adminServ.totalUsersCount();
+	   long loggedInUsers=adminServ.currentLoggedInUser();
+	   long activeUsers=adminServ.UserCountByStatus("ACTIVE");
+	   long blockedUsers=adminServ.UserCountByStatus("BLOCKED");
+	   long deletedUsers=adminServ.UserCountByStatus("DELETED");
+	   long inactiveUsers=adminServ.UserCountByStatus("INACTIVE");
+	   System.out.println("cueent loggedin user :  "+loggedInUsers);
 	   AdminLoginResponseDto adminResp = new AdminLoginResponseDto();
-
+          
+	     adminResp.setActiveUsers(activeUsers);
+	     adminResp.setBlockedUsers(blockedUsers);
+	     adminResp.setDeletedUsers(deletedUsers);
+	     adminResp.setInActiveUsers(inactiveUsers);
+	     adminResp.setLoggedInUsers(loggedInUsers);
+	     adminResp.setTotalUsers(totalUser);
 	    // Admin basic information
 	    adminResp.setAdminId(userdto.getUserId());
 	    adminResp.setUsername(userdto.getName());
@@ -415,6 +430,24 @@ return ResponseEntity.ok(Map.of(
          ));
 	}
   
+  @PostMapping("/heartbeat/{logId}")
+	public ResponseEntity<?> hearBeat(@PathVariable Integer logId) {
+	  System.out.println("logout ...."+logId);
+	  boolean updated = logServ.updateLastActivity(logId);
+
+	    if (!updated) {
+	        return ResponseEntity.badRequest().body(Map.of(
+	            "status", "failed",
+	            "responseMsg", "Invalid or expired login session"
+	        ));
+	    }
+		 return ResponseEntity.ok(Map.of(
+             "status", "successfull",
+             "responseMsg", "Your logout history saved..."
+             
+     ));
+	}
+	
   @GetMapping("/logout/{logId}")
 	public ResponseEntity<?> Logout(@PathVariable Integer logId) {
 	  System.out.println("logout ...."+logId);

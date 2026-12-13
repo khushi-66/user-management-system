@@ -50,6 +50,8 @@ import Profile from "./components/Profile";
 import VerifyOldPassword from "./pages/VerifyOldPassword";
 import ResetPassword from "./pages/ResetPassword";
 import DeleteVerifyPassword from "./pages/DeleteVerifyPassword";
+import AdminProvider from "./components/AdminProvider";
+import AdminProfile from "./components/AdminProfile";
 
 const router = createBrowserRouter(
     createRoutesFromElements(
@@ -182,7 +184,31 @@ const router = createBrowserRouter(
             <Route
                 path="admin"
                 element={<Admindashboard />}
+            >
+
+                 <Route
+                path="/admin/delete-verify-oldpassword"
+                element={<DeleteVerifyPassword />}
             />
+               <Route
+                    path="/admin/profile"
+                    element={<AdminProfile />}
+                />
+
+                <Route
+                    path="/admin/change-password"
+                    element={<ChangePassword />}
+                />
+
+                 <Route
+                path="/admin/verify-old-password"
+                element={<VerifyOldPassword />}
+            /> 
+                </Route>
+
+
+
+
             <Route
                     path="/reset-password"
                     element={<ResetPassword />}
@@ -207,10 +233,13 @@ createRoot(document.getElementById("root")).render(
     <StrictMode>
 
         <ThemeProvider>
-          <UserProvider>
+            <AdminProvider>
+             <UserProvider>
            <RouterProvider router={router} />
 
           </UserProvider>
+            </AdminProvider>
+          
            
         </ThemeProvider>
 

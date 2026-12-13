@@ -1,0 +1,223 @@
+
+/* Notification Button */
+.admin-notification-btn {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    text-decoration: none;
+    font-size: 19px;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.notification-light {
+    color: #495057;
+    background: #f1f3f5;
+}
+
+.notification-dark {
+    color: #e9ecef;
+    background: #343a40;
+}
+
+.admin-notification-btn:hover {
+    color: #0d6efd;
+    background: rgba(13, 110, 253, 0.12);
+    transform: translateY(-1px);
+}
+
+/* Unread Count */
+.notification-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dc3545;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 20px;
+    border: 2px solid var(--bs-body-bg);
+}
+
+/* Admin Profile */
+.admin-profile-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+}
+
+.admin-profile-btn::after {
+    display: none;
+}
+
+.profile-light {
+    background: white;
+    color: #212529;
+}
+
+.profile-dark {
+    background: #212529;
+    color: white;
+}
+
+.admin-profile-btn:hover {
+    border-color: rgba(13, 110, 253, 0.35);
+}
+
+.admin-profile-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+}
+
+.admin-profile-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-profile-role {
+    font-size: 11px;
+    color: #8a929b;
+}
+
+.profile-chevron {
+    font-size: 11px;
+    margin-left: 3px;
+    color: #8a929b;
+}
+
+@media (max-width: 576px) {
+    .admin-profile-info,
+    .profile-chevron {
+        display: none;
+    }
+}
+
+.admin-sidebar {
+    width: 255px;
+    min-width: 255px;
+    min-height: 100vh;
+    border-right: 1px solid var(--bs-border-color);
+}
+
+.admin-brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #0d6efd;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+
+.admin-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 12px 16px;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.admin-nav-link i {
+    font-size: 17px;
+}
+
+.admin-nav-link:hover {
+    background: rgba(108, 117, 125, 0.12);
+    color: var(--bs-emphasis-color);
+}
+
+.admin-nav-link.active {
+    background: rgba(13, 110, 253, 0.12);
+    color: #0d6efd;
+    font-weight: 600;
+}
+
+.admin-header {
+    height: 76px;
+    min-height: 76px;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.admin-notification-btn {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bs-emphasis-color);
+    text-decoration: none;
+    border-radius: 50%;
+    transition: background 0.2s ease;
+}
+
+.admin-notification-btn:hover {
+    background: rgba(108, 117, 125, 0.12);
+}
+
+.notification-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dc3545;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 20px;
+    border: 2px solid var(--bs-body-bg);
+}
+
+@media (max-width: 768px) {
+
+    .admin-sidebar {
+        width: 75px;
+        min-width: 75px;
+    }
+
+    .admin-sidebar .px-4,
+    .admin-sidebar small,
+    .admin-sidebar .admin-nav-link span,
+    .admin-sidebar .admin-nav-link:not(.active) span {
+        display: none;
+    }
+
+    .admin-nav-link {
+        justify-content: center;
+        padding: 13px 5px;
+    }
+
+    .admin-nav-link i {
+        font-size: 20px;
+    }
+
+    .admin-main main {
+        padding: 15px !important;
+    }
+}
+
