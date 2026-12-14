@@ -14,6 +14,7 @@ import Footer from "../pages/Footer";
 
 import { useContext } from "react";
 import Modal from './Modal';
+import axiosInstance from '../api/axiosInstance';
 
 export default function AdminDashboard() {
      const {
@@ -124,7 +125,7 @@ const handleDeleteConfirm = async () => {
         console.log("Logout confirmed");
 
         try {
-
+ console.log("Attempting to log out admin with logId:", admin?.logId);
             const resp = await axiosInstance.get(
                 `/logout/${admin?.logId}`
             );
@@ -271,6 +272,13 @@ const handleDeleteConfirm = async () => {
                             <i className="bi bi-graph-up-arrow"></i>
                             <span>AI Analytics</span>
                         </NavLink>
+                         <NavLink
+                            to="/admin/payment-analytics"
+                            className="admin-nav-link"
+                        >
+                            <i className="bi bi-credit-card-2-front"></i>
+                            <span>Payment Analytics</span>
+                        </NavLink>
 
                         <NavLink
                             to="/admin/notifications"
@@ -290,12 +298,12 @@ const handleDeleteConfirm = async () => {
 
                     </nav>
 
-
+  
                     <div className="mt-4">
                         <small className={`px-3 fw-semibold ${mutedText}`}>
                             ACCOUNT
                         </small>
-
+   <hr className={`my-3 ${darkmode ? "border-secondary" : "border-secondary"}`} />
                         <nav className="nav flex-column mt-3">
 
                             <button

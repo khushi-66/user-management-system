@@ -1,20 +1,9 @@
-
-
-import {
-    createContext,
-    useContext,
-    useState,
-    useEffect,
-    useCallback
-} from "react";
-
+import {createContext,useContext,useState, useEffect,useCallback} from "react";
 import axiosInstance from "../api/axiosInstance";
-
 export const adminContext = createContext();
 
 export default function AdminProvider({ children }) {
-
-    const [admin, setAdmin] = useState(() => {
+const [admin, setAdmin] = useState(() => {
         try {
             const storedAdmin = localStorage.getItem("user");
             const parsedAdmin = storedAdmin

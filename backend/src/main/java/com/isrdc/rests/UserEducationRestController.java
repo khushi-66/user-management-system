@@ -19,6 +19,7 @@ import com.isrdc.dtos.UserEducationdto;
 import com.isrdc.services.ActivityService;
 import com.isrdc.services.NotificationService;
 import com.isrdc.services.UserEducationService;
+import com.isrdc.services.UserService;
 
 import jakarta.validation.Valid;
 
@@ -31,7 +32,8 @@ private UserEducationService eduServ;
 private ActivityService actServ;
 @Autowired
 private NotificationService notServ;
-
+@Autowired
+private UserService userServ;
 @GetMapping("/fetch-educations/{profileId}")
 public ResponseEntity<?>fetchAllEducations(@PathVariable("profileId") Integer profileId){
 	 long count=  notServ.unReadNotificationCount(profileId, "no");
@@ -69,12 +71,17 @@ public ResponseEntity<?>fetchAllEducations(@PathVariable("profileId") Integer pr
 		@Valid	@RequestBody  UserEducationdto education){
 		eduServ.updateEducation(education, educationId);
 		  Integer profileId=eduServ.findUserProfileIdByEducationId(educationId);
+		  
 		  long count=notServ.unReadNotificationCount(profileId, "no");
 		notServ.createNotification(
 			    profileId,
 			    "Education Updated",
 			    "Education details have been updated in your profile."
 			  
+			);
+		notServ.createAdminNotification(
+			    "Education Details Updated",
+			    userServ.findUserById(profileId).getName() + " has successfully updated their education details on CareerPilot AI."
 			);
 		actServ.createActivity(
 			    profileId,

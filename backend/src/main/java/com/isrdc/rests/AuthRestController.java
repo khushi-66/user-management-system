@@ -94,6 +94,10 @@ public class AuthRestController {
 	authServ.signupUser(user);
 	UserDto userdto=userServ.findUser(user.getEmail());
 	notificationServ.createNotification(userdto.getUserId(), "Verify Your Email Address", "Welcome! A verification email has been sent to your registered email address. Please check your inbox and verify your email to activate your account.");
+	notificationServ.createAdminNotification(
+		    "New User Registered",
+		    user.getName() + " has successfully completed the signup process on CareerPilot AI. A verification email has been sent to their registered email address."
+		);
 	actServ.createActivity(userdto.getUserId(), "A verification email was successfully sent to your registered email address. Please verify your email to activate your account..", "Account Verification Email Sent");
 	 return ResponseEntity.ok(Map.of(
 			 "Status","success",
@@ -132,7 +136,11 @@ if(user != null) {
       String userAgent = req.getHeader("User-Agent");
      
       if (attemptServ.isRateLimited(email, ipAddress)) {
-
+    	  notificationServ.createAdminNotification(
+    		        "Too Many Login Attempts",
+    		        "Multiple unsuccessful login attempts have been detected for the account associated with "
+    		        + email + ". Login has been temporarily restricted for security reasons."
+    		    );
           attemptServ.saveAttempt(
                   email,
                   ipAddress,
@@ -189,6 +197,10 @@ System.out.println("DATABASE STATUS: [" + userdto.getStatus() + "]");
 //deleted CHECK
 if ("Deleted".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== DELETED USER - LOGIN BLOCKED ==========");
+notificationServ.createAdminNotification(
+        "Blocked User Login Attempt",
+        userdto.getName() + " attempted to log in to CareerPilot AI, but their account is blocked."
+    );
 attemptServ.saveAttempt(
 	    email,
 	    ipAddress,
@@ -206,6 +218,10 @@ return ResponseEntity.ok(Map.of(
 // INACTIVE CHECK
       if ("InActive".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== INACTIVE USER - LOGIN BLOCKED ==========");
+notificationServ.createAdminNotification(
+        "Inactive User Login Attempt",
+        userdto.getName() + " attempted to log in to CareerPilot AI, but their account is currently inactive."
+    );
 attemptServ.saveAttempt(
 	    email,
 	    ipAddress,
@@ -224,6 +240,10 @@ return ResponseEntity.ok(Map.of(
       // BLOCKED CHECK
       if ("Blocked".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== BLOCKED USER - LOGIN BLOCKED ==========");
+notificationServ.createAdminNotification(
+        "Blocked User Login Attempt",
+        userdto.getName() + " attempted to log in to CareerPilot AI, but their account is blocked."
+    );
 attemptServ.saveAttempt(
 	    email,
 	    ipAddress,
@@ -261,29 +281,13 @@ return ResponseEntity.ok(Map.of(
                   "INVALID_PASSWORD",
                   userAgent
           );
-
-          // Check immediately after saving failed attempt
-          if (attemptServ.isRateLimited(email, ipAddress)) {
-              return ResponseEntity.status(429).body(Map.of(
-                      "status", "unsuccessful",
-                      "responseMsg", "Too many failed login attempts. Please try again after 15 minutes."
-              ));
-          }
-
           return ResponseEntity.ok(Map.of(
                   "status", "unsuccessful",
                   "responseMsg", "Invalid email or password"
           ));
       } 
 if (auth.isAuthenticated()) {
-	 attemptServ.saveAttempt(
-             email,
-             ipAddress,
-             userdto.getUserId(),
-             "SUCCESS",
-             null,
-             userAgent
-     );
+	
  String jwtToken = jwtServ.generateToken(dto.getEmail());
 userServ.updateLastloginUser(dto.getEmail());
       LoginHistoryDto logindto=    authServ.createLoginHistoryAndActivityLogs(dto.getEmail(),req);
@@ -291,6 +295,14 @@ userServ.updateLastloginUser(dto.getEmail());
           String roleName=roledto.getName();
           UserProfileDto userProfiledto=profileServ.findUserProfile(userdto.getUserId());
           List<UserEducationdto>educations=eduServ.fetchAllEducation(userProfiledto.getProfileId());
+          attemptServ.saveAttempt(
+                  email,
+                  ipAddress,
+                  userdto.getUserId(),
+                  "SUCCESS",
+                  null,
+                  userAgent
+          );
           
  if(roleName.equals("ADMIN") ) {
 	   System.out.println("roleName :  "+roleName);
@@ -402,6 +414,10 @@ try {
        response.setLoginTime(LocalDateTime.now());
        response.setLogId(logindto.getLoginId());
        response.setLastLogin(previousLogin);
+       notificationServ.createAdminNotification(
+    		    "User Login Successful",
+    		    userdto.getName() + " has successfully logged in to CareerPilot AI."
+    		);
        return ResponseEntity.ok(response);
  }
  
@@ -412,6 +428,7 @@ return ResponseEntity.ok(Map.of(
               "responseMsg", "Invalid email or password"
       ));
   }
+  
   
   @GetMapping("/send-otp")
 	public String sendOTP(@RequestParam("phone")String phone) {
@@ -498,6 +515,10 @@ System.out.println(status);
 	UserDto userdto=userServ.findUser(email);
 	authServ.reSendVerificationMail(email);
 	notificationServ.createNotification(userdto.getUserId(), "Verification Email Sent", "A new verification email has been sent to your registered email address. Please check your inbox.");
+	notificationServ.createAdminNotification(
+		    "Verification Email Resent",
+		    userdto.getName() + " has requested a new email verification link. A verification email has been sent to their registered email address."
+		);
 	actServ.createActivity(userdto.getUserId(), "A new account verification email was sent to your registered email address.", "Verification Email Resent");
 	return ResponseEntity.ok(Map.of(
 			 "Status","success",
@@ -516,6 +537,10 @@ System.out.println(status);
 	
 	UserDto userdto=userServ.findUser(email);
 	notificationServ.createNotification(userdto.getUserId(), "password changed", "Your password has been successfully changed. A confirmation email has also been sent to your registered email address now remember next time");
+	notificationServ.createAdminNotification(
+		    "Password Reset Email Sent",
+		    userdto.getName() + " has requested a password reset. A password reset email has been successfully sent to their registered email address."
+		);
 	actServ.createActivity(userdto.getUserId(), "Your password has been successfully changed. A confirmation email has also been sent to your registered email address.", "Password Changed");
 	return ResponseEntity.ok(Map.of(
 			 "Status","success",
@@ -526,10 +551,15 @@ System.out.println(status);
   @PostMapping("/change-password")
   public ResponseEntity<?> UpdatePassword(@RequestBody ResetPasswordDto userdto) throws IOException {
 	String querypassword= userdto.getPassword();
+	UserDto dto=userServ.findUserById(userdto.getUserId());
 	System.out.println(querypassword);
 	userServ.updatePassword(passenc.encode(querypassword),userdto.getUserId());
 	notificationServ.createNotification(userdto.getUserId(), "password changed", "Your password is updated now remember next time");
-		actServ.createActivity(userdto.getUserId(), "Your account password was successfully changed.", "Password Updated");
+	notificationServ.createAdminNotification(
+		    "Password Updated",
+		    dto.getName() + " has successfully updated their account password on CareerPilot AI."
+		);
+	actServ.createActivity(userdto.getUserId(), "Your account password was successfully changed.", "Password Updated");
 	  long count=  notificationServ.unReadNotificationCount(userdto.getUserId(), "no");
 		return ResponseEntity.ok(Map.of(
 				 "Status","success",
@@ -550,7 +580,11 @@ System.out.println(status);
 		System.out.println(userdto);
 		userServ.updatePassword(passenc.encode(querypassword),userdto.getUserId());
 	notificationServ.createNotification(userdto.getUserId(), "password changed", "Your password is updated now remember next time");
-		actServ.createActivity(userdto.getUserId(), "Your account password was successfully changed.", "Password Updated");
+	notificationServ.createAdminNotification(
+		    "Password Updated",
+		    userdto.getName() + " has successfully updated their account password on CareerPilot AI."
+		);
+	actServ.createActivity(userdto.getUserId(), "Your account password was successfully changed.", "Password Updated");
 		 long count=  notificationServ.unReadNotificationCount(userdto.getUserId(), "no");
 		return ResponseEntity.ok(Map.of(
 				 "Status","success",

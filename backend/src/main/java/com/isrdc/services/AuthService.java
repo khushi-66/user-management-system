@@ -54,7 +54,8 @@ public class AuthService implements UserDetailsService {
 	private LoginHistoryRepo loginHistoryRepo;
 	@Autowired
 	private ActivityLogRepo activityRepo;
-	
+	@Autowired
+	private NotificationService notServ;
 	
 	@Autowired
 	private EmailSender sender;
@@ -209,6 +210,11 @@ public class AuthService implements UserDetailsService {
 		    notification.setUser(user);
 
 		    notificationRepo.save(notification);
+		    
+		    notServ.createAdminNotification(
+		    		 "Email Verified",
+		    		    user.getName() + " has successfully verified their email address on CareerPilot AI."
+				);
 	       
 	    }
 

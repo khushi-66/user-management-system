@@ -65,6 +65,10 @@ public void saveAndgenerate_Insights(Integer profileId) {
         aiInsights.setInsightsStatus("failed");
         aiInsights.setCreatedAt(LocalDateTime.now());
         repo.save(aiInsights);
+        notServ.createAdminNotification(
+        	    "AI Insights Generation Failed",
+        	    profile.getUser().getName() + " encountered an issue while generating AI-powered career insights. Please check the AI service logs."
+        	);
 
         System.err.println("AI generation failed: " + e.getMessage());
 
@@ -91,6 +95,7 @@ public void saveAndgenerate_Insights(Integer profileId) {
         "AI Insights Updated",
         "Your AI-powered career insights have been successfully generated."
     );
+    
 }
 
 
@@ -98,11 +103,8 @@ public void saveAndgenerate_Insights(Integer profileId) {
 
 @Transactional
 public AI_InsightsDto getAIInsightsResponse(  Integer id) {
-
+	UserDto user = userServ.findUserById(id);
     try {
-    	
-
-UserDto user = userServ.findUserById(id);
 
 Map<String, Object> userData = new java.util.LinkedHashMap<>();
 
@@ -354,10 +356,21 @@ if ("MAX_TOKENS".equalsIgnoreCase(finishReason)
                     "Gemini response is missing required fields"
             );
         }
-
+        notServ.createAdminNotification(
+        	    "AI Insights Generated",
+        	    user.getName() + " has successfully generated AI-powered career insights on CareerPilot AI."
+        	);
+        
         return aiResponse;
 
+   
+    
+    
     } catch (Exception e) {
+    	notServ.createAdminNotification(
+    		    "AI Insights Generation Failed",
+    		    user.getName() + " encountered an issue while generating AI-powered career insights. Please check the AI service logs."
+    		);
 
         System.err.println("========== AI INSIGHTS ERROR ==========");
 

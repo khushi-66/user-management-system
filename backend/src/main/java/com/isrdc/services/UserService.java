@@ -92,7 +92,10 @@ public class UserService {
 					    "Phone Number Updated Successfully",
 					    "Your new phone number has been successfully verified and updated on your account."
 					);
-
+				 notServ.createAdminNotification(
+					        "User Account Deleted",
+					       user.getName() + " has successfully verified and updated their phone number."
+					    );
 					actServ.createActivity(
 					    id,
 					    "Your phone number was successfully updated after OTP verification.",
@@ -136,6 +139,10 @@ public class UserService {
 						    user.getUserId(),
 						    "Email Verification Required",
 						    "A verification link has been sent to your new email address. Please check your inbox and verify your email to complete the email address update."
+						);
+				 notServ.createAdminNotification(
+						    "New User Registered",
+						    user.getName() + " has successfully registered on CareerPilot AI. An email verification link has been sent to their registered email address."
 						);
 
 				 actServ.createActivity(
@@ -186,6 +193,10 @@ public class UserService {
 					    user.getUserId(),
 					    "Email Address Updated Successfully",
 					    "Your new email address has been successfully verified and updated on your account."
+					);
+				notServ.createAdminNotification(
+					    "Email Address Updated",
+					    user.getName() + " has successfully updated and verified their email address."
 					);
 
 					actServ.createActivity(

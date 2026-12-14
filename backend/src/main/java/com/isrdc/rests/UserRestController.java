@@ -61,8 +61,20 @@ public class UserRestController {
 	public ResponseEntity<?>deleteUser( @PathVariable("userId") Integer userId){
 		System.out.println("delete-account api called");
 		userServ.deleteUser(userId);
+		UserDto user=userServ.findUserById(userId);
 		notServ.createNotification(userId, "Account Deleted Successfully","Your account has been successfully deleted. Thank you for being a part of our platform. We're sorry to see you go!");
 		actServ.createActivity(userId, "Your account deletion request was successfully processed. Your account has been deactivated and access to your account is no longer available", "Account Deletion");
+		  notServ.createAdminNotification(
+			        "User Account Deleted",
+			       user.getName() + " has permanently deleted their CareerPilot AI account."
+			    );
+		  RoleDto role=roleServ.getRoleByUserId(user.getUserId());
+		  if (role.getName().equalsIgnoreCase("ADMIN")) {
+			    notServ.createAdminNotification(
+			        "Admin Account Deleted",
+			        user.getName() + " (Admin) has successfully deleted their CareerPilot AI account."
+			    );
+			}
 		System.out.println("delete-account api ended");
 		return ResponseEntity.ok(Map.of(
 	    		

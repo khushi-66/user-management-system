@@ -54,6 +54,22 @@ public class NotificationService {
 		repo.save(notification);
 	}
 	
+	public void createAdminNotification(String title,String msg) {
+		
+		          List<User>admins =userRepo.findByRole_RoleId(2);
+		          for(User admin:admins) {
+		        	  Notification notification = new Notification();
+
+		              notification.setIsRead("no");
+		              notification.setTitle(title);
+		              notification.setMessage(msg);
+		              notification.setUser(admin);
+		              notification.setTime(LocalDateTime.now());
+
+		              repo.save(notification);
+		          }
+	}
+	
 	public long unReadAdminNotificationCount(Integer adminId,String unRead) {
 		long count=repo.countByUser_UserIdAndIsRead(adminId, unRead);
 		return count;
@@ -83,6 +99,26 @@ public class NotificationService {
 		Notification notification=repo.findByNotificationId(notificationId).get();
         notification.setIsRead("yes");
 	    repo.save(notification);
+	}
+	
+	public boolean deleteNotification(Integer notificationId, Integer userId) {
+
+	    Optional<Notification> optional =
+	            repo.findByNotificationId(notificationId);
+
+	    if (optional.isEmpty()) {
+	        return false;
+	    }
+
+	    Notification notification = optional.get();
+
+	    if (!notification.getUser().getUserId().equals(userId)) {
+	        return false;
+	    }
+
+	    repo.delete(notification);
+
+	    return true;
 	}
 	
 	public void markAsUnRead(Integer notificationId) {

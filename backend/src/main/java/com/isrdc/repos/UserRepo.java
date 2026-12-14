@@ -1,5 +1,6 @@
 package com.isrdc.repos;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +16,7 @@ import jakarta.transaction.Transactional;
 public interface UserRepo extends JpaRepository<User, Integer>{
   public User findByEmail(String email);
   public Optional<User> findById(Integer id);
+  List<User> findByRole_RoleId(Integer roleId);
   public  void deleteById(Integer id);
   public Role findRoleByUserId(Integer id);
   @Modifying

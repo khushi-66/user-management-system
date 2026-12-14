@@ -57,6 +57,10 @@ public class UserProfileService {
 	            "Profile Updated Successfully",
 	            "Your profile information has been saved successfully. Your personal and professional details are now up to date."
 	        );
+	        notServ.createAdminNotification(
+	        	    "User Profile Updated",
+	        	    user.getName() + " has successfully updated their profile information on CareerPilot AI."
+	        	);
 
 	        actServ.createActivity(
 	            userId,
@@ -199,7 +203,10 @@ try {
 	        
 	        notServ.createNotification(profile.getUser().getUserId(), "Profile Photo Uploaded Successfully", "Your profile photo has been uploaded successfully. Your profile now has a new look.");
 	        actServ.createActivity(profile.getUser().getUserId(), "Uploaded a new profile photo.", "PROFILE_PHOTO_UPLOADED");
-
+	        notServ.createAdminNotification(
+	        	    "Profile Photo Uploaded",
+	        	    profile.getUser().getName() + " has successfully uploaded a new profile photo."
+	        	);
 	    } catch (IOException e) {
 
 	        System.err.println("Cloudinary upload failed: " + e.getMessage());
@@ -304,7 +311,10 @@ try {
 	        
 	        notServ.createNotification(profile.getUser().getUserId(), "Profile Photo Updated Successfully", "Your profile photo has been updated successfully. Your profile now has a new look.");
 	        actServ.createActivity(profile.getUser().getUserId(), "Updated profile photo.", "PROFILE_PHOTO_UPDATED");
-
+	        notServ.createAdminNotification(
+	        	    "Profile Photo Updated",
+	        	    profile.getUser().getName() + " has successfully updated their profile photo."
+	        	);
 	    } catch (IOException e) {
 
 	        System.err.println("Cloudinary upload failed: " + e.getMessage());
@@ -374,6 +384,10 @@ try {
 	    profile.setPublicProfileId(null);
 	    notServ.createNotification(profile.getUser().getUserId(), "Profile Photo Removed Successfully", "Your profile photo has been removed successfully. Your default profile avatar is now displayed.");
         actServ.createActivity(profile.getUser().getUserId(), "Removed the profile photo.", "PROFILE_PHOTO_REMOVED");
+        notServ.createAdminNotification(
+        	    "Profile Photo Removed",
+        	   profile.getUser().getName() + " has removed their profile photo from CareerPilot AI."
+        	);
         System.out.println("deleteImage method ended ");
 	    // 3. Updated profile save
 	    repo.save(profile);

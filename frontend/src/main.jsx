@@ -52,6 +52,12 @@ import ResetPassword from "./pages/ResetPassword";
 import DeleteVerifyPassword from "./pages/DeleteVerifyPassword";
 import AdminProvider from "./components/AdminProvider";
 import AdminProfile from "./components/AdminProfile";
+import AdminNotifications from "./pages/AdminNotifications";
+import AIAnalytics from "./pages/AIAnalytics";
+import AdminActivity from "./pages/AdminActivity";
+import ManageUsers from "./pages/ManageUsers";
+import ManageRoles from "./pages/ManageRoles";
+import PaymentAnalytics from "./pages/PaymentAnalytics";
 
 const router = createBrowserRouter(
     createRoutesFromElements(
@@ -193,6 +199,30 @@ const router = createBrowserRouter(
                <Route
                     path="/admin/profile"
                     element={<AdminProfile />}
+                />
+                <Route
+                    path="/admin/notifications"
+                    element={<Notifications />}
+                />
+                <Route
+                    path="/admin/ai-analytics"
+                    element={<AIAnalytics />}
+                />
+                <Route
+                    path="/admin/activity"
+                    element={<AdminActivity />}
+                />
+                <Route
+                    path="/admin/roles"
+                    element={<ManageRoles />}
+                />
+                <Route
+                    path="/admin/users"
+                    element={<ManageUsers />}
+                />
+                <Route
+                    path="/admin/payment-analytics"
+                    element={<PaymentAnalytics />}
                 />
 
                 <Route

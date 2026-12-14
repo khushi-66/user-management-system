@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.isrdc.entities.Notification;
+import com.isrdc.entities.User;
 
 
 
@@ -16,4 +17,6 @@ public interface NotificationRepo extends JpaRepository<Notification, Integer> {
 		    Integer userId, String isRead
 		);
   Optional<Notification> findByNotificationId(Integer notificationId);
+  
+  
 }

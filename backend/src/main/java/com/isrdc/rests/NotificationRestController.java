@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -72,6 +73,30 @@ public class NotificationRestController {
                 "responseMsg", "Your  notification marked as unread...",
                 "unReadNotifications",unReadNotificationCount
         ));
+	}
+	
+	@DeleteMapping("/delete-notification/{notificationId}/{userId}")
+	public ResponseEntity<?> deleteNotification(
+	        @PathVariable("userId") Integer userId,
+	        @PathVariable("notificationId") Integer notificationId) {
+
+	    boolean deleted = notServ.deleteNotification(notificationId, userId);
+
+	    if (!deleted) {
+	        return ResponseEntity.status(404).body(Map.of(
+	                "status", "failed",
+	                "responseMsg", "Notification not found or unauthorized access."
+	        ));
+	    }
+
+	    long unReadNotificationCount =
+	            notServ.unReadNotificationCount(userId, "no");
+
+	    return ResponseEntity.ok(Map.of(
+	            "status", "successfull",
+	            "responseMsg", "Notification deleted successfully.",
+	            "unReadNotifications", unReadNotificationCount
+	    ));
 	}
 	
 
