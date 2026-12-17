@@ -92,7 +92,7 @@ public class AuthService implements UserDetailsService {
 		tokenObj.setExpiryTime(LocalDateTime.now().plusHours(24));
 		BeanUtils.copyProperties(dto, user);
 		user.setRole(role);
-		user.setStatus("InActive");
+		user.setStatus("INACTIVE");
 		user.setEmailVerificationStatus("PENDING");
 		user.setPhoneVerificationStatus("VERIFIED");
 		// .........create userprofile ............
@@ -129,7 +129,7 @@ public class AuthService implements UserDetailsService {
 		 }
 			tokenObj.setToken(token);
 			tokenObj.setExpiryTime(LocalDateTime.now().plusHours(24));
-			user.setStatus("InActive");
+			user.setStatus("INACTIVE");
 			tokenObj.setUser(user);
 			user.setToken(tokenObj);
 			 userRepo.save(user);
@@ -193,12 +193,12 @@ public class AuthService implements UserDetailsService {
 	    if (LocalDateTime.now().isAfter(tokObj.getExpiryTime())) {
 	        emailToken = "expired-email";
 
-	    } else if ("Active".equalsIgnoreCase(user.getStatus())) {
+	    } else if ("ACTIVE".equalsIgnoreCase(user.getStatus())) {
 	        emailToken = "alreadyverified-email";
 
 	    } else {
 	        emailToken = "verified-email";
-	        user.setStatus("Active");
+	        user.setStatus("ACTIVE");
 	        user.setEmailVerificationStatus("VERIFIED");
 	        Notification notification = new Notification();
 		    notification.setIsRead("no");

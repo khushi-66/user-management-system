@@ -1,0 +1,240 @@
+
+.about-page {
+    background: #ffffff;
+    color: #20243a;
+    min-height: 100vh;
+}
+
+.about-header {
+    max-width: 850px;
+    margin: auto;
+}
+
+.about-tag {
+    display: inline-flex;
+    align-items: center;
+    background: #f1edff;
+    color: #6841d9;
+    padding: 9px 18px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.about-title {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -1.5px;
+    color: #25213b;
+}
+
+.about-title span {
+    color: #7045df;
+    display: block;
+}
+
+.about-description {
+    max-width: 720px;
+    color: #687086;
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+.about-primary-btn {
+    background: #6841d9;
+    color: white;
+    padding: 12px 27px;
+    border-radius: 8px;
+    font-weight: 600;
+    border: 1px solid #6841d9;
+    transition: 0.25s ease;
+}
+
+.about-primary-btn:hover {
+    background: #5030b5;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.about-feature-card {
+    background: #ffffff;
+    border: 1px solid #e9e7f0;
+    border-radius: 14px;
+    padding: 28px 24px;
+    box-shadow: 0 5px 20px rgba(34, 25, 70, 0.04);
+    transition: 0.25s ease;
+}
+
+.about-feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(34, 25, 70, 0.09);
+    border-color: #d6cafa;
+}
+
+.about-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #f1edff;
+    color: #6841d9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    margin-bottom: 20px;
+}
+
+.about-feature-card h5 {
+    font-size: 18px;
+    font-weight: 650;
+    margin-bottom: 12px;
+}
+
+.about-feature-card p {
+    color: #74798b;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 0;
+}
+
+.about-why-section {
+    background: #f8f7fc;
+    padding: 38px;
+    border-radius: 16px;
+    border: 1px solid #efedf5;
+}
+
+.about-subtitle {
+    color: #7045df;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.about-section-heading h3,
+.about-tech-section h3 {
+    font-size: 27px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.about-section-heading p,
+.about-tech-section p {
+    color: #74798b;
+    line-height: 1.7;
+}
+
+.about-why-list {
+    list-style: none;
+    padding: 0;
+    margin: 25px 0 0;
+}
+
+.about-why-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+    line-height: 1.6;
+}
+
+.about-why-list i {
+    color: #7045df;
+    margin-top: 4px;
+}
+
+.about-tech-item {
+    background: #f5f3fb;
+    border: 1px solid #e9e4f6;
+    padding: 13px 8px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #51417f;
+    height: 100%;
+    transition: 0.2s ease;
+}
+
+.about-tech-item:hover {
+    background: #6841d9;
+    color: #ffffff;
+    border-color: #6841d9;
+}
+
+/* DARK MODE */
+
+.about-dark {
+    background: #171923;
+    color: #f1f1f5;
+}
+
+.about-dark .about-title {
+    color: #f5f3ff;
+}
+
+.about-dark .about-description,
+.about-dark .about-feature-card p,
+.about-dark .about-section-heading p,
+.about-dark .about-tech-section p {
+    color: #b5b6c5;
+}
+
+.about-dark .about-feature-card {
+    background: #242633;
+    border-color: #343648;
+}
+
+.about-dark .about-feature-card h5 {
+    color: #f5f3ff;
+}
+
+.about-dark .about-why-section {
+    background: #222432;
+    border-color: #343648;
+}
+
+.about-dark .about-why-list li {
+    color: #dedee8;
+}
+
+.about-dark .about-tech-item {
+    background: #252638;
+    color: #d8caff;
+    border-color: #39364e;
+}
+
+.about-dark .about-tech-item:hover {
+    background: #6841d9;
+    color: #ffffff;
+}
+
+.about-dark .about-tag {
+    background: #30264c;
+    color: #c6b4ff;
+}
+
+@media (max-width: 576px) {
+
+    .about-page .container {
+        padding-top: 35px !important;
+    }
+
+    .about-title {
+        letter-spacing: -0.8px;
+    }
+
+    .about-description {
+        font-size: 15px;
+    }
+
+    .about-why-section {
+        padding: 24px 18px;
+    }
+
+    .about-section-heading h3,
+    .about-tech-section h3 {
+        font-size: 23px;
+    }
+
+}

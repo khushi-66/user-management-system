@@ -129,7 +129,7 @@ public class UserService {
 			 
 				tokenObj.setToken(token);
 				tokenObj.setExpiryTime(LocalDateTime.now().plusHours(24));
-				user.setStatus("InActive");
+				user.setStatus("INACTIVE");
 				tokenObj.setUser(user);
 				user.setToken(tokenObj);
 				 userRepo.save(user);
@@ -243,7 +243,7 @@ public class UserService {
 	    }
 
 	    // 5. Verify email
-	    user.setStatus("Active");
+	    user.setStatus("ACTIVE");
 	    user.setToken(null);
 
 	    tokObj.setUser(null);
@@ -298,7 +298,7 @@ public class UserService {
 	public  void  deleteUser(Integer userId) {
 		com.isrdc.entities.User  user=userRepo.findById(userId).get();
 		if(user != null) {
-			user.setStatus("Deleted");
+			user.setStatus("DELETED");
 			userRepo.save(user);
 		}
 		

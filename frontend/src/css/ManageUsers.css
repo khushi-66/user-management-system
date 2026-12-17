@@ -1,0 +1,134 @@
+
+.manage-users-page {
+    min-height: 100%;
+}
+
+/* Statistics icon */
+.manage-stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+/* User card */
+.manage-user-card {
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.manage-user-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.09) !important;
+}
+
+.manage-user-selected {
+    outline: 2px solid var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+/* User avatar */
+.manage-user-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+    overflow: hidden;
+}
+
+.manage-user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Online status */
+.manage-online-dot {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    border-radius: 50%;
+    background-color: var(--bs-secondary);
+}
+
+.manage-online-dot.online {
+    background-color: var(--bs-success);
+}
+
+/* Dark mode */
+.manage-users-dark {
+    color: var(--bs-light);
+}
+
+.manage-users-dark .card {
+    background-color: #242936;
+    color: var(--bs-light);
+}
+
+.manage-users-dark .form-control,
+.manage-users-dark .form-select,
+.manage-users-dark .input-group-text {
+    background-color: #1d2330;
+    color: var(--bs-light);
+    border-color: #414958;
+}
+
+.manage-users-dark .form-control::placeholder {
+    color: #a0a7b4;
+}
+
+.manage-users-dark .form-select option {
+    background-color: #242936;
+    color: var(--bs-light);
+}
+
+.manage-users-dark .text-muted {
+    color: #adb5bd !important;
+}
+
+.manage-users-dark .manage-user-selected {
+    background-color: #303b55;
+}
+
+.manage-users-dark .border-top {
+    border-color: #414958 !important;
+}
+
+.manage-users-dark .page-link {
+    background-color: #242936;
+    border-color: #414958;
+    color: var(--bs-light);
+}
+
+.manage-users-dark .page-item.active .page-link {
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+    color: #fff;
+}
+
+.manage-users-dark .page-item.disabled .page-link {
+    background-color: #1d2330;
+    color: #777;
+}
+
+@media (max-width: 576px) {
+    .manage-user-avatar {
+        width: 46px;
+        height: 46px;
+        font-size: 15px;
+    }
+
+    .manage-users-page {
+        padding: 12px !important;
+    }
+}

@@ -144,7 +144,7 @@ const handleDeleteConfirm = async () => {
 
                 setShowModal(false);
 
-                navigate("/login", { replace: true });
+                navigate("/", { replace: true });
 
             } else {
 

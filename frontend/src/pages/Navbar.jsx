@@ -11,13 +11,27 @@ export default function Navbar() {
     <nav className={`navbar navbar-expand-lg ${darkmode ? "navbar-dark bg-dark" : "navbar-light bg-light"} shadow-sm`}>
       <div className="container-fluid">
 
-        <Link  className={`${darkmode?"border-secondary border-2 border  rounded-5":""}mb-0 navbar-brand d-flex align-items-center`}>
+        {/* <Link  className={`${darkmode?"border-secondary border-2 border  rounded-5":""}mb-0 navbar-brand d-flex align-items-center`}>
           <img
             style={{height:darkmode? "30px":"45px"} }
             src={darkmode ? darkLogo : lightLogo}
             alt="Logo"
           />
-        </Link>
+        </Link> */}
+ <div className="px-4 py-4 border-bottom">
+                    <div className="d-flex align-items-center gap-2">
+                        <div className="admin-brand-icon">
+                            <i className="bi bi-stars"></i>
+                        </div>
+
+                        <div>
+                            <h5 className="mb-0 fw-bold">
+                                CareerPilot
+                            </h5>
+                            
+                        </div>
+                    </div>
+                </div>
 
        
         <button

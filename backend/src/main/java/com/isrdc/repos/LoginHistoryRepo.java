@@ -12,6 +12,12 @@ import com.isrdc.entities.LoginHistory;
 
 
 public interface LoginHistoryRepo extends JpaRepository<LoginHistory, Integer>{
+	
+	boolean existsByUser_UserIdAndLogoutTimeIsNullAndLastActivityTimeAfter(
+		    Integer userId,
+		    LocalDateTime time
+		);
+	
 public Optional<LoginHistory> findById(Integer id);
 
 @Query("""

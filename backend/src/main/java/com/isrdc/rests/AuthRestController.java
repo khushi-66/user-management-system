@@ -195,7 +195,7 @@ if(user != null) {
       }
 System.out.println("DATABASE STATUS: [" + userdto.getStatus() + "]");
 //deleted CHECK
-if ("Deleted".equalsIgnoreCase(userdto.getStatus().trim())) {
+if ("DELETED".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== DELETED USER - LOGIN BLOCKED ==========");
 notificationServ.createAdminNotification(
         "Blocked User Login Attempt",
@@ -216,7 +216,7 @@ return ResponseEntity.ok(Map.of(
     ));
 }
 // INACTIVE CHECK
-      if ("InActive".equalsIgnoreCase(userdto.getStatus().trim())) {
+      if ("InACTIVE".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== INACTIVE USER - LOGIN BLOCKED ==========");
 notificationServ.createAdminNotification(
         "Inactive User Login Attempt",
@@ -238,7 +238,7 @@ return ResponseEntity.ok(Map.of(
       }
 
       // BLOCKED CHECK
-      if ("Blocked".equalsIgnoreCase(userdto.getStatus().trim())) {
+      if ("BLOCKED".equalsIgnoreCase(userdto.getStatus().trim())) {
 System.out.println("========== BLOCKED USER - LOGIN BLOCKED ==========");
 notificationServ.createAdminNotification(
         "Blocked User Login Attempt",
