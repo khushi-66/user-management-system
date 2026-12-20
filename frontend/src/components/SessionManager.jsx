@@ -1,98 +1,168 @@
 
 
-import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+
+import { useContext, useEffect, useRef, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { themeContext } from "./ThemeProvider";
 import Modal from "./Modal";
 import axios from "axios";
 import axiosInstance from "../api/axiosInstance";
 
 export default function SessionManager() {
+
     const navigate = useNavigate();
+    const location = useLocation();
     const { darkmode } = useContext(themeContext);
 
     const [showModal, setShowModal] = useState(false);
 
-useEffect(
+    const expiryHandled = useRef(false);
 
-    
-    () => { 
+    // Public routes
+    const publicRoutes = [
+        "/",
+        "/login",
+        "/signup",
+        "/contact",
+        "/about",
+        "/features",
+        "/terms",
+        "/forgot-password",
+        "/resend-verification",
+        "/resendupdate-verificationmail",
+        "/invalid-email",
+        "/updateinvalid-email",
+        "/verified-email",
+        "/alreadyverified-email",
+        "/expired-email",
+        "/reset-password",
+        "/expired-token",
+        "/invalid-token"
+    ];
 
-        
-        const checkTokenExpiry = () => {
+    const isPublicRoute = publicRoutes.includes(location.pathname);
 
-
-             const token = localStorage.getItem("token"); // No token → nothing to check 
-             if (!token) { return; } 
-             try { 
-                // JWT payload decode
-                 const payload = JSON.parse( atob(token.split(".")[1]) ); 
-                 const expiryTime = payload.exp * 1000;
-                  const currentTime = Date.now(); 
-                  if (currentTime >= expiryTime) 
-                    { 
-                        const saveLogout=async ()=>{
-           const user= JSON.parse(localStorage.getItem("user"));
-           console.log(user.logId);
-           try{
-            console.log(" JWT TOKEN EXPIRED");
-      const resp=await axios.get(`http://localhost:9090/session-expired/${user.logId}`);
-       console.log("session response = ",resp.data.status);
-            if(resp.data.status==="successfull"){
-                         setShowModal(true); }
- }catch(error){
-          console.log(error);}
-}
-
-              saveLogout();
- } 
-                        } catch (error) {
-                        console.error("Invalid JWT token:", error);
-                          } 
-                    }; 
-                    // Check immediately
-                     checkTokenExpiry(); 
-                     
-                     // Check every 30 seconds
-                      const interval = setInterval(
-                        () => { checkTokenExpiry(); }, 30000);
-                         return () => {
-                             clearInterval(interval);
-                             };
-                             }, []);
-
-useEffect(() => {
-     const token = localStorage.getItem("token");
-        const user = JSON.parse(localStorage.getItem("user"));
-     if (!token || !user?.logId) return;
-
-    const sendHeartbeat=async ()=>{
- if(document.visibilityState!=="visible") return;
- try{
-   const resp=await axiosInstance.post(
-        `/heartbeat/${user.logId}`
-    );
-    console.log("Heartbeat response:", resp.data.status);
- }catch(error){
-    console.error("Error sending heartbeat:", error);
- }
-    }
-
-    sendHeartbeat(); // Send immediately
-    const interval=setInterval(()=>{
-        sendHeartbeat();
-    },    1* 60 * 1000);
-    
-    return () => clearInterval(interval);
-    },[]);
-
-
+    // Reset expiry guard when no session exists
     useEffect(() => {
-        console.log("SESSION MANAGER MOUNTED");
+
+        if (!sessionStorage.getItem("token")) {
+            expiryHandled.current = false;
+        }
+
+    }, [location.pathname]);
+
+    // JWT expiry checking
+    useEffect(() => {
+
+        if (isPublicRoute) return;
+
+        const checkTokenExpiry = async () => {
+
+            const token = sessionStorage.getItem("token");
+            const user = JSON.parse(sessionStorage.getItem("user"));
+
+            if (!token || !user?.logId) return;
+
+            try {
+
+                const payload = JSON.parse(
+                    atob(token.split(".")[1])
+                );
+
+                const expiryTime = payload.exp * 1000;
+
+                if (Date.now() >= expiryTime) {
+
+                    if (expiryHandled.current) return;
+
+                    expiryHandled.current = true;
+
+                    try {
+
+                        console.log("JWT TOKEN EXPIRED");
+
+                        const resp = await axios.get(
+                            `http://localhost:9090/session-expired/${user.logId}`
+                        );
+
+                        console.log("Session response:", resp.data.status);
+
+                        if (resp.data.status === "successfull") {
+                            setShowModal(true);
+                        } else {
+                            expiryHandled.current = false;
+                        }
+
+                    } catch (error) {
+
+                        console.error("Session expiry error:", error);
+
+                        expiryHandled.current = false;
+                    }
+                }
+
+            } catch (error) {
+
+                console.error("Invalid JWT token:", error);
+            }
+        };
+
+        checkTokenExpiry();
+
+        const interval = setInterval(checkTokenExpiry, 30000);
+
+        return () => clearInterval(interval);
+
+    }, [isPublicRoute]);
+
+    // Heartbeat
+    useEffect(() => {
+
+        if (isPublicRoute) return;
+
+        const token = sessionStorage.getItem("token");
+        const user = JSON.parse(sessionStorage.getItem("user"));
+
+        if (!token || !user?.logId) return;
+
+        const sendHeartbeat = async () => {
+
+            if (document.visibilityState !== "visible") return;
+
+            try {
+
+                const resp = await axiosInstance.post(
+                    `/heartbeat/${user.logId}`
+                );
+
+                console.log("Heartbeat response:", resp.data.status);
+
+            } catch (error) {
+
+                console.error("Error sending heartbeat:", error);
+            }
+        };
+
+        sendHeartbeat();
+
+        const interval = setInterval(sendHeartbeat, 60000);
+
+        return () => clearInterval(interval);
+
+    }, [isPublicRoute]);
+
+    // JWT expired event listener
+    useEffect(() => {
+
+        if (isPublicRoute) return;
+
+        console.log("SESSION MANAGER ACTIVE");
 
         const handleSessionExpired = () => {
+
             console.log("SESSION EXPIRED EVENT RECEIVED");
 
+            expiryHandled.current = true;
             setShowModal(true);
         };
 
@@ -101,20 +171,23 @@ useEffect(() => {
         return () => {
             window.removeEventListener("jwt-expired", handleSessionExpired);
         };
-    }, []);
 
+    }, [isPublicRoute]);
+
+    // Logout after session expiry
     const handleOk = () => {
-        console.log("OK CLICKED");
 
-        // Clear session data
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        localStorage.removeItem("notifications");
+        console.log("SESSION EXPIRED - LOGGING OUT");
 
-        // Close modal
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        sessionStorage.removeItem("notifications");
+        sessionStorage.removeItem("aiResponse");
+
+        expiryHandled.current = false;
+
         setShowModal(false);
 
-        // Go to login
         navigate("/login", { replace: true });
     };
 

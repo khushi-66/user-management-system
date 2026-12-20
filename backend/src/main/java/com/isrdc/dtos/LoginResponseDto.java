@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.isrdc.entities.AI_Insights;
 public class LoginResponseDto {
-
+	private Boolean passwordChangeRequired;
 	private Integer userId;
 	private String role;
 	private String username;
@@ -26,6 +26,12 @@ public class LoginResponseDto {
 	private LocalDateTime loginTime;
 	
 	
+	public Boolean getPasswordChangeRequired() {
+		return passwordChangeRequired;
+	}
+	public void setPasswordChangeRequired(Boolean passwordChangeRequired) {
+		this.passwordChangeRequired = passwordChangeRequired;
+	}
 	public LocalDateTime getLoginTime() {
 		return loginTime;
 	}

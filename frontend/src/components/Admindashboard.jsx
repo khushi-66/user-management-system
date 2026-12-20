@@ -1,5 +1,6 @@
-import '../css/admin.css';
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useContext } from "react";
+import { Link } from "react-router-dom";
 import {
     NavLink,
     Outlet,
@@ -9,32 +10,42 @@ import {
 
 import { useAdmin } from "./AdminProvider";
 import { themeContext } from "./ThemeProvider";
-import {ProfilePhoto} from "./ProfilePhoto";
+import { ProfilePhoto } from "./ProfilePhoto";
 import Footer from "../pages/Footer";
-
-import { useContext } from "react";
-import Modal from './Modal';
-import axiosInstance from '../api/axiosInstance';
+import lightlogo from "../assets/CareerPiolet.png";
+import Modal from "./Modal";
+import axiosInstance from "../api/axiosInstance";
 
 export default function AdminDashboard() {
-     const {
+
+    console.log("Rendering AdminDashboard component...");
+
+    const {
         admin,
         clearAdmin,
         refreshStatistics
     } = useAdmin();
-const[modaldata,setModalData]=useState({
-         type:"success",msg:"",title:"" });
+
+    const [modaldata, setModalData] = useState({
+        type: "success",
+        msg: "",
+        title: ""
+    });
+
     const [showModal, setShowModal] = useState(false);
-   const[accountDeleted,setAccountDeleted]=useState(false);
-    // Get unread notification count from UserContext
+    const [accountDeleted, setAccountDeleted] = useState(false);
+
     const unreadCount = Number(admin?.unReadNotifications ?? 0);
- const hasUnreadNotifications = unreadCount > 0;
- console.log("Admin from context:", admin);
+    const hasUnreadNotifications = unreadCount > 0;
+
+    console.log("Admin from context:", admin);
     console.log("Unread notification count:", unreadCount);
     console.log("Has unread notifications:", hasUnreadNotifications);
+
     const { darkmode } = useContext(themeContext);
     const location = useLocation();
     const navigate = useNavigate();
+
     const isDashboardHome =
         location.pathname === "/admin" ||
         location.pathname === "/admin/";
@@ -60,8 +71,8 @@ const[modaldata,setModalData]=useState({
 
     }, [refreshStatistics]);
 
-   
 
+    // Dashboard statistics
     const statistics = [
         {
             title: "Total Users",
@@ -102,30 +113,55 @@ const[modaldata,setModalData]=useState({
     ];
 
 
-  const handleAccountDeletion = () => {
-     setAccountDeleted(true);
-       setModalData({
-            type:"confirm",
-            msg:"Are you sure you want to delete your account? This action will deactivate your account and restrict access to all associated services.",
-            title:"Confirm Account Deletion"
+    // Sidebar navigation styling
+    const sidebarLinkClass = ({ isActive }) =>
+        `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 ${
+            isActive
+                ? "bg-primary-subtle text-primary fw-semibold"
+                : darkmode
+                    ? "text-light"
+                    : "text-secondary"
+        }`;
+
+
+    // Account deletion
+    const handleAccountDeletion = () => {
+
+        setAccountDeleted(true);
+
+        setModalData({
+            type: "confirm",
+            msg: "Are you sure you want to delete your account? This action will deactivate your account and restrict access to all associated services.",
+            title: "Confirm Account Deletion"
         });
+
         setShowModal(true);
-       
-    }
-const handleDeleteConfirm = async () => {
-            // Handle account deletion logic here
-            navigate("/admin/delete-verify-oldpassword", { replace: true });
-            setAccountDeleted(false);
-            setShowModal(false);
-}
-        
-    // Logout confirmation - Only after confirmation
+    };
+
+
+    const handleDeleteConfirm = async () => {
+
+        navigate("/admin/delete-verify-oldpassword", {
+            replace: true
+        });
+
+        setAccountDeleted(false);
+        setShowModal(false);
+    };
+
+
+    // Logout API
     const handleOk = async () => {
-       
+
         console.log("Logout confirmed");
 
         try {
- console.log("Attempting to log out admin with logId:", admin?.logId);
+
+            console.log(
+                "Attempting to log out admin with logId:",
+                admin?.logId
+            );
+
             const resp = await axiosInstance.get(
                 `/logout/${admin?.logId}`
             );
@@ -134,24 +170,26 @@ const handleDeleteConfirm = async () => {
 
                 clearAdmin();
 
-                localStorage.removeItem("notifications");
-
+                sessionStorage.removeItem("notifications");
+                sessionStorage.removeItem("aiResponse");
                 setModalData({
-                    type:"success",
-                    msg:"You have been logged out successfully.",
-                    title:"Logout successful"
+                    type: "success",
+                    msg: "You have been logged out successfully.",
+                    title: "Logout successful"
                 });
 
                 setShowModal(false);
 
-                navigate("/", { replace: true });
+                navigate("/", {
+                    replace: true
+                });
 
             } else {
 
                 setModalData({
-                    type:"error",
-                    msg:"Something went wrong. Please try again later.",
-                    title:"Logout failed"
+                    type: "error",
+                    msg: "Something went wrong. Please try again later.",
+                    title: "Logout failed"
                 });
 
                 setShowModal(true);
@@ -162,9 +200,10 @@ const handleDeleteConfirm = async () => {
             console.log("Logout error:", error);
 
             setModalData({
-                type:"error",
-                msg:error.response?.data?.Message || "Something went wrong. Please try again later.",
-                title:"Logout failed"
+                type: "error",
+                msg: error.response?.data?.Message ||
+                    "Something went wrong. Please try again later.",
+                title: "Logout failed"
             });
 
             setShowModal(true);
@@ -172,13 +211,13 @@ const handleDeleteConfirm = async () => {
     };
 
 
-    // Logout API is NOT called here
+    // Logout confirmation
     const handleLogout = () => {
 
         setModalData({
-            type:"confirm",
-            msg:"Are you sure you want to log out? You will be securely signed out of your account. Any unsaved changes may be lost.",
-            title:"Confirm Logout"
+            type: "confirm",
+            msg: "Are you sure you want to log out? You will be securely signed out of your account. Any unsaved changes may be lost.",
+            title: "Confirm Logout"
         });
 
         setShowModal(true);
@@ -186,50 +225,72 @@ const handleDeleteConfirm = async () => {
         console.log("Waiting for logout confirmation...");
     };
 
+
     return (
+
         <div
-            className={`container-fluid min-vh-100 d-flex p-0 ${
-                darkmode ? "bg-black text-white" : "bg-light text-dark"
+            className={`container-fluid vh-100 d-flex p-0 overflow-hidden ${
+                darkmode
+                    ? "bg-black text-white"
+                    : "bg-light text-dark"
             }`}
         >
-             {/* Logout Modal */}
-                        <Modal
-                            show={showModal}
-                            onClose={() => setShowModal(false)}
-                            title={modaldata.title}
-                            message={modaldata.msg}
-                            type={modaldata.type}
-                            darkmode={darkmode}
-                            onConfirm={modaldata.title === "Confirm Account Deletion" ? handleDeleteConfirm : modaldata.title === "Confirm Logout" ? handleOk : null}
-                        />
-            
+
+            {/* Logout Modal */}
+            <Modal
+                show={showModal}
+                onClose={() => setShowModal(false)}
+                title={modaldata.title}
+                message={modaldata.msg}
+                type={modaldata.type}
+                darkmode={darkmode}
+                onConfirm={
+                    modaldata.title === "Confirm Account Deletion"
+                        ? handleDeleteConfirm
+                        : modaldata.title === "Confirm Logout"
+                            ? handleOk
+                            : null
+                }
+            />
+
 
             {/* LEFT SIDEBAR */}
             <aside
-                className={`admin-sidebar d-flex flex-column ${
+                className={`d-flex flex-column flex-shrink-0 vh-100 overflow-auto border-end ${
                     darkmode
                         ? "bg-dark border-secondary"
-                        : "bg-white border-end"
+                        : "bg-white"
                 }`}
+                style={{
+                    width: "255px",
+                    minWidth: "255px"
+                }}
             >
 
                 {/* Brand */}
-                <div className="px-4 py-4 border-bottom">
-                    <div className="d-flex align-items-center gap-2">
-                        <div className="admin-brand-icon">
-                            <i className="bi bi-stars"></i>
-                        </div>
+                <div className="px-4 py-4 border-bottom flex-shrink-0">
 
+                    <div className="d-flex align-items-center gap-2">
+
+                        <Link  className={`${darkmode?"border-secondary border-2 border  rounded-5":""}mb-0 navbar-brand d-flex align-items-center`}>
+          <img
+            style={{height:darkmode? "30px":"45px",width: "60px"} }
+            src={ lightlogo}
+            alt="Logo"
+          />
+        </Link>
                         <div>
-                            <h5 className="mb-0 fw-bold">
-                                CareerPilot
-                            </h5>
+                            
+
                             <small className={mutedText}>
                                 Admin Console
                             </small>
                         </div>
+
                     </div>
+
                 </div>
+
 
                 {/* Navigation */}
                 <div className="px-3 py-4 flex-grow-1">
@@ -243,115 +304,171 @@ const handleDeleteConfirm = async () => {
                         <NavLink
                             to="/admin"
                             end
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-grid-1x2"></i>
+                            <i className="bi bi-grid-1x2 fs-5"></i>
                             <span>Dashboard</span>
                         </NavLink>
 
+
                         <NavLink
                             to="/admin/users"
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-people"></i>
+                            <i className="bi bi-people fs-5"></i>
                             <span>Manage Users</span>
                         </NavLink>
 
+<NavLink
+    to="/admin/contact-messages"
+    className={sidebarLinkClass}
+>
+    <span className="position-relative d-inline-flex align-items-center">
+        <i className="bi bi-chat-left-text fs-5"></i>
+
+        {admin?.unReadContactMessageCount > 0 && (
+            <span
+                className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                style={{
+                    fontSize: "9px",
+                    minWidth: "17px",
+                    padding: "3px 5px",
+                    zIndex: 2
+                }}
+            >
+                {admin.unReadContactMessageCount > 99
+                    ? "99+"
+                    : admin.unReadContactMessageCount}
+            </span>
+        )}
+    </span>
+
+    <span>Contact Messages</span>
+</NavLink>
+
+
                         <NavLink
                             to="/admin/roles"
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-shield-lock"></i>
+                            <i className="bi bi-shield-lock fs-5"></i>
                             <span>Manage Roles</span>
                         </NavLink>
 
+
                         <NavLink
                             to="/admin/ai-analytics"
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-graph-up-arrow"></i>
+                            <i className="bi bi-graph-up-arrow fs-5"></i>
                             <span>AI Analytics</span>
                         </NavLink>
-                         <NavLink
+
+
+                        <NavLink
                             to="/admin/payment-analytics"
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-credit-card-2-front"></i>
+                            <i className="bi bi-credit-card-2-front fs-5"></i>
                             <span>Payment Analytics</span>
                         </NavLink>
 
+
                         <NavLink
                             to="/admin/notifications"
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-bell"></i>
+                            <i className="bi bi-bell fs-5"></i>
                             <span>Notifications</span>
                         </NavLink>
 
+
                         <NavLink
                             to="/admin/activity"
-                            className="admin-nav-link"
+                            className={sidebarLinkClass}
                         >
-                            <i className="bi bi-clock-history"></i>
+                            <i className="bi bi-clock-history fs-5"></i>
                             <span>Activity Logs</span>
                         </NavLink>
 
                     </nav>
 
-  
+
+                    {/* Account */}
                     <div className="mt-4">
+
                         <small className={`px-3 fw-semibold ${mutedText}`}>
                             ACCOUNT
                         </small>
-   <hr className={`my-3 ${darkmode ? "border-secondary" : "border-secondary"}`} />
+
+                        <hr className="my-3 border-secondary" />
+
                         <nav className="nav flex-column mt-3">
 
                             <button
-    type="button"
-    className="dropdown-item text-danger fw-semibold"
-    onClick={handleAccountDeletion}
->
-    <i className="bi bi-trash3 me-2"></i>
-    Delete Account
-</button>
+                                type="button"
+                                className="nav-link d-flex align-items-center gap-2 px-3 py-2 text-danger fw-semibold"
+                                onClick={handleAccountDeletion}
+                            >
+                                <i className="bi bi-trash3 fs-5"></i>
+                                Delete Account
+                            </button>
 
                         </nav>
+
                     </div>
 
                 </div>
 
+
                 {/* Sidebar Footer */}
-                <div className="p-3 border-top">
+                <div className="p-3 border-top flex-shrink-0">
+
                     <div className="d-flex align-items-center gap-2 px-2">
+
                         <i className="bi bi-shield-check text-success fs-5"></i>
 
                         <div>
+
                             <small className="fw-semibold">
                                 Secure Admin Panel
                             </small>
-                            <div className={mutedText} style={{ fontSize: "11px" }}>
+
+                            <div
+                                className={mutedText}
+                                style={{ fontSize: "11px" }}
+                            >
                                 CareerPilot AI
                             </div>
+
                         </div>
+
                     </div>
+
                 </div>
 
             </aside>
 
 
             {/* RIGHT CONTENT */}
-            <div className="admin-main flex-grow-1 d-flex flex-column">
+            <div className="flex-grow-1 d-flex flex-column vh-100 overflow-auto">
 
                 {/* TOP HEADER */}
                 <header
-                    className={`admin-header d-flex align-items-center justify-content-between px-4 ${
+                    className={`sticky-top d-flex align-items-center justify-content-between px-4 border-bottom flex-shrink-0 ${
                         darkmode
                             ? "bg-dark border-secondary"
-                            : "bg-white border-bottom"
+                            : "bg-white"
                     }`}
+                    style={{
+                        height: "76px",
+                        minHeight: "76px",
+                        zIndex: 1020
+                    }}
                 >
 
                     <div>
+
                         <h6 className="mb-0 fw-semibold">
                             {isDashboardHome
                                 ? "Dashboard Overview"
@@ -361,96 +478,125 @@ const handleDeleteConfirm = async () => {
                         <small className={mutedText}>
                             Welcome back, {admin?.name || "Admin"}
                         </small>
+
                     </div>
 
 
-                    {/* Notification + Profile */}
+                    {/* Notification + Admin Profile */}
+                    <div className="d-flex align-items-center gap-3">
 
-{/* Notification + Admin Profile */}
-<div className="d-flex align-items-center gap-3">
+                        {/* Notifications */}
+                        <NavLink
+                            to="/admin/notifications"
+                            className={`position-relative rounded-circle d-flex align-items-center justify-content-center text-decoration-none ${
+                                darkmode
+                                    ? "bg-secondary text-white"
+                                    : "bg-light text-dark"
+                            }`}
+                            style={{
+                                width: "42px",
+                                height: "42px"
+                            }}
+                            title="Notifications"
+                        >
 
-    {/* Notifications */}
-    <NavLink
-        to="/admin/notifications"
-        className={`admin-notification-btn position-relative ${
-            darkmode ? "notification-dark" : "notification-light"
-        }`}
-        title="Notifications"
-    >
-        <i className="bi bi-bell"></i>
+                            <i className="bi bi-bell fs-5"></i>
 
-        {admin?.unreadNotifications > 0 && (
-            <span className="notification-count">
-                {admin.unreadNotifications > 99
-                    ? "99+"
-                    : admin.unreadNotifications}
-            </span>
-        )}
-    </NavLink>
+                            {admin?.unreadNotifications > 0 && (
 
-    {/* Admin Profile */}
-    <div className="dropdown">
+                                <span
+                                    className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-2 border-white"
+                                    style={{ fontSize: "10px" }}
+                                >
+                                    {admin.unreadNotifications > 99
+                                        ? "99+"
+                                        : admin.unreadNotifications}
+                                </span>
 
-        <button
-            className={`admin-profile-btn dropdown-toggle ${
-                darkmode ? "profile-dark" : "profile-light"
-            }`}
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-            title="Admin Account"
-        >
-            <ProfilePhoto
-                profileUrl={admin?.profile?.profileUrl}
-                username={admin?.name}
-                size={46}
-            />
+                            )}
 
-            <div className="admin-profile-info text-start">
-                <span className="admin-profile-name">
-                    {admin?.name || "Admin"}
-                </span>
+                        </NavLink>
 
-                <small className="admin-profile-role">
-                    Administrator
-                </small>
-            </div>
 
-            <i className="bi bi-chevron-down profile-chevron"></i>
-        </button>
+                        {/* Admin Profile */}
+                        <div className="dropdown">
 
-        <ul className="dropdown-menu dropdown-menu-end shadow border-0 mt-3">
+                            <button
+                                className={`btn dropdown-toggle border-0 d-flex align-items-center gap-2 rounded-3 px-2 py-1 ${
+                                    darkmode
+                                        ? "bg-secondary text-white"
+                                        : "bg-light text-dark"
+                                }`}
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                title="Admin Account"
+                            >
 
-            <li>
-                <NavLink to="/admin/profile" className="dropdown-item py-2">
-                    <i className="bi bi-person me-2"></i>
-                    My Profile
-                </NavLink>
-            </li>
+                                <ProfilePhoto
+                                    profileUrl={admin?.profile?.profileUrl}
+                                    username={admin?.name}
+                                    size={46}
+                                />
 
-            <li>
-                <NavLink to="/admin/verify-old-password" className="dropdown-item py-2">
-                    <i className="bi bi-shield-lock me-2"></i>
-                    Change Password
-                </NavLink>
-            </li>
+                                <div className="d-none d-sm-flex flex-column text-start">
 
-            <li><hr className="dropdown-divider" /></li>
+                                    <span className="fw-semibold small">
+                                        {admin?.name || "Admin"}
+                                    </span>
 
-            <li>
-                <button
-                    className="dropdown-item text-danger py-2"
-                    onClick={handleLogout}
-                >
-                    <i className="bi bi-box-arrow-right me-2"></i>
-                    Logout
-                </button>
-            </li>
+                                    <small className="text-secondary">
+                                        Administrator
+                                    </small>
 
-        </ul>
-    </div>
+                                </div>
 
-</div>
+                            </button>
 
+
+                            <ul className="dropdown-menu dropdown-menu-end shadow border-0 mt-3">
+
+                                <li>
+                                    <NavLink
+                                        to="/admin/profile"
+                                        className="dropdown-item py-2"
+                                    >
+                                        <i className="bi bi-person me-2"></i>
+                                        My Profile
+                                    </NavLink>
+                                </li>
+
+
+                                <li>
+                                    <NavLink
+                                        to="/admin/verify-old-password"
+                                        className="dropdown-item py-2"
+                                    >
+                                        <i className="bi bi-shield-lock me-2"></i>
+                                        Change Password
+                                    </NavLink>
+                                </li>
+
+
+                                <li>
+                                    <hr className="dropdown-divider" />
+                                </li>
+
+
+                                <li>
+                                    <button
+                                        className="dropdown-item text-danger py-2"
+                                        onClick={handleLogout}
+                                    >
+                                        <i className="bi bi-box-arrow-right me-2"></i>
+                                        Logout
+                                    </button>
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
 
                 </header>
 
@@ -463,6 +609,7 @@ const handleDeleteConfirm = async () => {
                         <>
 
                             <div className="mb-4">
+
                                 <h4 className="fw-bold mb-1">
                                     Dashboard Overview
                                 </h4>
@@ -470,6 +617,7 @@ const handleDeleteConfirm = async () => {
                                 <p className={mutedText}>
                                     Monitor users and manage your platform.
                                 </p>
+
                             </div>
 
 
@@ -482,14 +630,17 @@ const handleDeleteConfirm = async () => {
                                         className="col-12 col-sm-6 col-xl-4"
                                         key={index}
                                     >
+
                                         <div
                                             className={`card h-100 shadow-sm ${cardTheme}`}
                                         >
+
                                             <div className="card-body p-4">
 
                                                 <div className="d-flex justify-content-between align-items-center">
 
                                                     <div>
+
                                                         <p className={`${mutedText} mb-2`}>
                                                             {item.title}
                                                         </p>
@@ -497,7 +648,9 @@ const handleDeleteConfirm = async () => {
                                                         <h3 className="fw-bold mb-0">
                                                             {item.value}
                                                         </h3>
+
                                                     </div>
+
 
                                                     <div
                                                         className={`rounded-3 bg-${item.color} bg-opacity-10 text-${item.color} d-flex align-items-center justify-content-center`}
@@ -512,7 +665,9 @@ const handleDeleteConfirm = async () => {
                                                 </div>
 
                                             </div>
+
                                         </div>
+
                                     </div>
 
                                 ))}
@@ -526,6 +681,7 @@ const handleDeleteConfirm = async () => {
                                 <div className="col-12 col-lg-6">
 
                                     <div className={`card shadow-sm h-100 ${cardTheme}`}>
+
                                         <div className="card-body p-4">
 
                                             <h6 className="fw-bold mb-3">
@@ -550,6 +706,7 @@ const handleDeleteConfirm = async () => {
                                             </NavLink>
 
                                         </div>
+
                                     </div>
 
                                 </div>
@@ -558,6 +715,7 @@ const handleDeleteConfirm = async () => {
                                 <div className="col-12 col-lg-6">
 
                                     <div className={`card shadow-sm h-100 ${cardTheme}`}>
+
                                         <div className="card-body p-4">
 
                                             <h6 className="fw-bold mb-3">
@@ -576,6 +734,7 @@ const handleDeleteConfirm = async () => {
                                             </p>
 
                                         </div>
+
                                     </div>
 
                                 </div>
@@ -594,7 +753,7 @@ const handleDeleteConfirm = async () => {
 
 
                 {/* FOOTER */}
-                <div className="mt-auto">
+                <div className="mt-auto flex-shrink-0">
                     <Footer />
                 </div>
 
@@ -603,5 +762,6 @@ const handleDeleteConfirm = async () => {
         </div>
     );
 }
+
 
 

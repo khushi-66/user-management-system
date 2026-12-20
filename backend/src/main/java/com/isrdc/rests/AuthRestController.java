@@ -45,6 +45,7 @@ import com.isrdc.services.AIInsightsService;
 import com.isrdc.services.ActivityService;
 import com.isrdc.services.AdminService;
 import com.isrdc.services.AuthService;
+import com.isrdc.services.ContactService;
 import com.isrdc.services.LoginAttemptsService;
 import com.isrdc.services.LoginHistoryService;
 
@@ -85,13 +86,15 @@ public class AuthRestController {
 	private AIInsightsService aiServ;
 	@Autowired
 	private AdminService adminServ;
+	@Autowired
+	private ContactService conServ;
   @PostMapping("/signup")
   public ResponseEntity<?> signUp( @Valid @RequestBody UserDto user,BindingResult res) {
 	  if(res.hasErrors()) {
 		  throw new SignupFailedException(" Signup Failed Please Try Again");
 	  }
 	user.setPassword( passenc.encode(user.getPassword()));
-	authServ.signupUser(user);
+	authServ.signup(user);
 	UserDto userdto=userServ.findUser(user.getEmail());
 	notificationServ.createNotification(userdto.getUserId(), "Verify Your Email Address", "Welcome! A verification email has been sent to your registered email address. Please check your inbox and verify your email to activate your account.");
 	notificationServ.createAdminNotification(
@@ -313,8 +316,9 @@ userServ.updateLastloginUser(dto.getEmail());
 	   long deletedUsers=adminServ.UserCountByStatus("DELETED");
 	   long inactiveUsers=adminServ.UserCountByStatus("INACTIVE");
 	   System.out.println("cueent loggedin user :  "+loggedInUsers);
+	   
 	   AdminLoginResponseDto adminResp = new AdminLoginResponseDto();
-          
+          adminResp.setUnReadContactMessageCount(conServ.getUnreadContactMessageCount());
 	     adminResp.setActiveUsers(activeUsers);
 	     adminResp.setBlockedUsers(blockedUsers);
 	     adminResp.setDeletedUsers(deletedUsers);
@@ -365,7 +369,7 @@ userServ.updateLastloginUser(dto.getEmail());
 	    
 	    // Login history
 	    adminResp.setLogId(logindto.getLoginId());
-
+       adminResp.setPasswordChangeRequired(userdto.getPasswordChangeRequired());
 	    // Current login time
 	    adminResp.setLastLogin(previousLogin);
 	    adminResp.setLoginTime(LocalDateTime.now());
@@ -401,6 +405,7 @@ try {
        response.setUserEducations(educations);
        response.setAccountStatus(accountStatus);
        response.setEmail(userdto.getEmail());
+       response.setPasswordChangeRequired(userdto.getPasswordChangeRequired());
        response.setUnreadNotifications(notificationServ.unReadNotificationCount(userdto.getUserId(), "no"));
        response.setPhone(userdto.getPhone());
        response.setResponseMsg("login successfull");
@@ -488,9 +493,6 @@ return ResponseEntity.ok(Map.of(
   @GetMapping("/verify-email")
   public void verifyToken(@RequestParam String token,HttpServletResponse res)throws IOException {
 	String isEmail= authServ.verifyEmail(token);
-	UserDto user=userServ.findUserByToken(token);
-	
-	actServ.createActivity(user.getUserId(), "Your email is verified now u can login in your account", "welcome");
 	String location="http://localhost:5173/"+isEmail;
   res.sendRedirect(location);
   }

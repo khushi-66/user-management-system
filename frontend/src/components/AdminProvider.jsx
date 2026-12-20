@@ -1,11 +1,22 @@
-import {createContext,useContext,useState, useEffect,useCallback} from "react";
+
+
+import {
+    createContext,
+    useContext,
+    useState,
+    useEffect,
+    useCallback
+} from "react";
+
 import axiosInstance from "../api/axiosInstance";
+
 export const adminContext = createContext();
 
 export default function AdminProvider({ children }) {
-const [admin, setAdmin] = useState(() => {
+
+    const [admin, setAdmin] = useState(() => {
         try {
-            const storedAdmin = localStorage.getItem("user");
+            const storedAdmin = sessionStorage.getItem("user");
             const parsedAdmin = storedAdmin
                 ? JSON.parse(storedAdmin)
                 : null;
@@ -15,18 +26,20 @@ const [admin, setAdmin] = useState(() => {
                 : null;
 
         } catch (error) {
-            console.error("Admin localStorage error:", error);
+            console.error("Admin session storage error:", error);
             return null;
         }
     });
 
     const [notifications, setNotifications] = useState([]);
 
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
 
-const updateUnReadNotifications = useCallback((count) => {
 
-        setAdmin((prevAdmin) => {
+    // Update unread admin notifications count
+    const updateUnReadNotifications = useCallback((count) => {
+
+        setAdmin(prevAdmin => {
 
             if (!prevAdmin) return prevAdmin;
 
@@ -34,105 +47,72 @@ const updateUnReadNotifications = useCallback((count) => {
                 ...prevAdmin,
                 unreadNotifications: count
             };
-
         });
 
     }, []);
-const refreshNotifications = useCallback(async () => {
 
-    if (!admin?.adminId || admin?.role !== "ADMIN") {
-        setNotifications([]);
-        return null;
-    }
 
-    try {
+    // Update unread contact messages count
+    const updateUnReadContactMessages = useCallback((count) => {
 
-        const response = await axiosInstance.get(
-            `/get-all-notifications/${admin.adminId}`
-        );
+        setAdmin(prevAdmin => {
 
-        const latestNotifications =
-            response.data.notifications || [];
+            if (!prevAdmin) return prevAdmin;
 
-        const unreadCount =
-            response.data.unreadNotifications ??
-            response.data.unReadNotifications ??
-            0;
+            return {
+                ...prevAdmin,
+                unReadContactMessageCount: count
+            };
+        });
 
-        setNotifications(latestNotifications);
+    }, []);
 
-        updateUnReadNotifications(unreadCount);
-
-        return latestNotifications;
-
-    } catch (error) {
-
-        console.error(
-            "Admin notification refresh error:",
-            error
-        );
-
-        return null;
-
-    }
-
-}, [admin?.adminId, admin?.role, updateUnReadNotifications]);
-
-    // Keep admin state and localStorage synchronized
-    useEffect(() => {
-
-        if (admin?.role === "ADMIN") {
-            localStorage.setItem("user", JSON.stringify(admin));
-        }
-
-    }, [admin]);
 
     // Update admin details
     const updateAdmin = useCallback((updatedData) => {
 
-        setAdmin((prevAdmin) => {
+        setAdmin(prevAdmin => {
 
             const updatedAdmin = prevAdmin
                 ? {
                     ...prevAdmin,
                     ...updatedData,
 
-                    userProfile: {
-                        ...(prevAdmin.userProfile || {}),
-                        ...(updatedData.userProfile || {})
-                    }
+                    ...(updatedData.profile && {
+                        profile: {
+                            ...(prevAdmin.profile || {}),
+                            ...updatedData.profile
+                        }
+                    })
                 }
                 : updatedData;
 
             return updatedAdmin;
-
         });
 
     }, []);
 
-    // Update unread notification count
-    
 
-    // Update education list
+    // Update admin education
     const updateEducations = useCallback((educations) => {
 
-        setAdmin((prevAdmin) => {
+        setAdmin(prevAdmin => {
 
             if (!prevAdmin) return prevAdmin;
 
             return {
                 ...prevAdmin,
-                userEducations: educations
+                educations: educations
             };
-
         });
 
     }, []);
 
+
     // Fetch admin education
     const fetchEducation = useCallback(async () => {
 
-        const profileId = admin?.userProfile?.profileId;
+        const profileId = admin?.profile?.profileId;
 
         if (!profileId) return;
 
@@ -143,32 +123,25 @@ const refreshNotifications = useCallback(async () => {
             );
 
             if (response.data.status === "success") {
-
-                updateEducations(
-                    response.data.educations || []
-                );
-
+                updateEducations(response.data.educations || []);
             }
 
         } catch (error) {
 
-            console.error(
-                "Admin education fetch error:",
-                error
-            );
-
+            console.error("Admin education fetch error:", error);
         }
 
-    }, [admin?.userProfile?.profileId, updateEducations]);
+    }, [admin?.profile?.profileId, updateEducations]);
+
 
     // Fetch admin notifications
     const fetchNotifications = useCallback(async () => {
 
-        const adminId = admin?.adminId;
+        const adminId = admin?.id ?? admin?.adminId ?? admin?.userId;
 
-        if (!adminId) {
+        if (!adminId || admin?.role !== "ADMIN") {
             setNotifications([]);
-            return;
+            return null;
         }
 
         try {
@@ -177,74 +150,111 @@ const refreshNotifications = useCallback(async () => {
                 `/get-all-notifications/${adminId}`
             );
 
-            setNotifications(
-                response.data.notifications || []
-            );
+            const latestNotifications =
+                response.data.notifications || [];
 
-            updateUnReadNotifications(
-                response.data.unreadNotifications ??
+            const unreadCount =
                 response.data.unReadNotifications ??
-                0
-            );
+                response.data.unreadNotifications ??
+                0;
+
+            setNotifications(latestNotifications);
+            updateUnReadNotifications(unreadCount);
+
+            return latestNotifications;
 
         } catch (error) {
 
-            console.error(
-                "Admin notifications fetch error:",
-                error
-            );
-
-        }
-
-    }, [admin?.adminId, updateUnReadNotifications]);
-
-    // Refresh admin details from backend
-    const refreshAdmin = useCallback(async () => {
-
-        if (!admin?.adminId || !admin?.logId) {
+            console.error("Admin notification fetch error:", error);
             return null;
         }
+
+    }, [
+        admin?.id,
+        admin?.adminId,
+        admin?.userId,
+        admin?.role,
+        updateUnReadNotifications
+    ]);
+
+
+    const refreshNotifications = fetchNotifications;
+
+
+    // Fetch unread contact messages count
+    const fetchUnreadContactMessages = useCallback(async () => {
+
+        if (admin?.role !== "ADMIN") return null;
 
         try {
 
             const response = await axiosInstance.get(
-                `/get-user/${admin.adminId}/${admin.logId}`
+                "/fetch-unread-contact-messages"
+            );
+
+            const unreadMessages = response.data.unReadMessages;
+
+            const count = Array.isArray(unreadMessages)
+                ? unreadMessages.length
+                : Number(unreadMessages) || 0;
+
+            updateUnReadContactMessages(count);
+
+            return count;
+
+        } catch (error) {
+
+            console.error("Unread contact messages fetch error:", error);
+            return null;
+        }
+
+    }, [admin?.role, updateUnReadContactMessages]);
+
+
+    // Refresh admin details
+    const refreshAdmin = useCallback(async () => {
+
+        if (!admin?.id || !admin?.logId) return null;
+
+        try {
+
+            const response = await axiosInstance.get(
+                `/get-user/${admin.id}/${admin.logId}`
             );
 
             const latestAdmin = response.data;
 
             if (latestAdmin.status !== "success") {
-
                 throw new Error(
-                    latestAdmin.responseMsg ||
-                    "Unable to fetch latest admin"
+                    latestAdmin.responseMsg || "Unable to fetch latest admin."
                 );
-
             }
+
+            const latestProfile =
+                latestAdmin.userProfile || latestAdmin.profile || {};
 
             const updatedAdmin = {
 
                 ...admin,
 
-                adminId:
-                    latestAdmin.adminId ??
+                id: latestAdmin.adminId ??
                     latestAdmin.userId ??
-                    admin.adminId,
+                    latestAdmin.id ??
+                    admin.id,
 
-                username:
-                    latestAdmin.username ?? admin.username,
+                name: latestAdmin.username ??
+                    latestAdmin.name ??
+                    admin.name,
 
-                role:
-                    latestAdmin.role ?? admin.role,
+                role: latestAdmin.role ?? admin.role,
 
-                email:
-                    latestAdmin.email ?? admin.email,
+                email: latestAdmin.email ?? admin.email,
 
-                phone:
-                    latestAdmin.phone ?? admin.phone,
+                phone: latestAdmin.phone ?? admin.phone,
 
-                accountStatus:
-                    latestAdmin.accountStatus ?? admin.accountStatus,
+                status: latestAdmin.accountStatus ??
+                    latestAdmin.status ??
+                    admin.status,
 
                 emailVerificationStatus:
                     latestAdmin.emailVerificationStatus ??
@@ -254,29 +264,54 @@ const refreshNotifications = useCallback(async () => {
                     latestAdmin.phoneVerificationStatus ??
                     admin.phoneVerificationStatus,
 
-                lastLogin:
-                    latestAdmin.lastLogin ?? admin.lastLogin,
+                passwordChangeRequired:
+                    latestAdmin.passwordChangeRequired ??
+                    admin.passwordChangeRequired ??
+                    false,
 
-                loginTime:
-                    latestAdmin.loginTime ?? admin.loginTime,
+                lastLogin: latestAdmin.lastLogin ?? admin.lastLogin,
+
+                loginTime: latestAdmin.loginTime ?? admin.loginTime,
+
+                logId: latestAdmin.logId ?? admin.logId,
 
                 unreadNotifications:
                     latestAdmin.unreadNotifications ??
-                    admin.unreadNotifications,
+                    latestAdmin.unReadNotifications ??
+                    admin.unreadNotifications ??
+                    0,
+
+                unReadContactMessageCount:
+                    latestAdmin.unReadContactMessageCount ??
+                    admin.unReadContactMessageCount ??
+                    0,
+
+                educations:
+                    latestAdmin.userEducations ??
+                    latestAdmin.educations ??
+                    admin.educations ??
+                    [],
+
+                profile: {
+                    ...(admin.profile || {}),
+                    ...latestProfile
+                },
+
+                totalUsers: latestAdmin.totalUsers ?? admin.totalUsers,
+
+                loggedInUsers: latestAdmin.loggedInUsers ?? admin.loggedInUsers,
+
+                activeUsers: latestAdmin.activeUsers ?? admin.activeUsers,
+
+                inActiveUsers: latestAdmin.inActiveUsers ?? admin.inActiveUsers,
+
+                blockedUsers: latestAdmin.blockedUsers ?? admin.blockedUsers,
+
+                deletedUsers: latestAdmin.deletedUsers ?? admin.deletedUsers,
 
                 profilePercentage:
                     latestAdmin.profilePercentage ??
-                    admin.profilePercentage,
-
-                userEducations:
-                    latestAdmin.userEducations ??
-                    admin.userEducations,
-
-                userProfile: {
-                    ...(admin.userProfile || {}),
-                    ...(latestAdmin.userProfile || {})
-                }
-
+                    admin.profilePercentage
             };
 
             setAdmin(updatedAdmin);
@@ -285,140 +320,154 @@ const refreshNotifications = useCallback(async () => {
 
         } catch (error) {
 
-            console.error(
-                "Refresh admin error:",
-                error
-            );
-
+            console.error("Refresh admin error:", error);
             throw error;
-
         }
 
     }, [admin]);
 
-    // Fetch notifications whenever admin logs in
-    useEffect(() => {
 
-        if (admin?.role === "ADMIN" && admin?.adminId) {
+    // Refresh dashboard statistics
+    const refreshStatistics = useCallback(async () => {
 
-            fetchNotifications();
+        if (admin?.role !== "ADMIN") return null;
 
-        } else {
+        try {
 
-            setNotifications([]);
+            const response = await axiosInstance.get(
+                "/admin-dashboard-statistics"
+            );
 
+            const statistics = response.data;
+
+            setAdmin(prevAdmin => {
+
+                if (!prevAdmin || prevAdmin.role !== "ADMIN") {
+                    return prevAdmin;
+                }
+
+                return {
+                    ...prevAdmin,
+
+                    totalUsers: statistics.totalUsers ?? 0,
+
+                    loggedInUsers: statistics.loggedInUsers ?? 0,
+
+                    activeUsers: statistics.activeUsers ?? 0,
+
+                    inActiveUsers: statistics.inActiveUsers ?? 0,
+
+                    blockedUsers: statistics.blockedUsers ?? 0,
+
+                    deletedUsers: statistics.deletedUsers ?? 0
+                };
+
+            });
+
+            return statistics;
+
+        } catch (error) {
+
+            console.error("Dashboard statistics refresh error:", error);
+            return null;
         }
 
-    }, [admin?.role, admin?.adminId, fetchNotifications]);
- 
-
-// Refresh only dashboard statistics
-const refreshStatistics = useCallback(async () => {
-
-    if (admin?.role !== "ADMIN") {
-        return null;
-    }
-
-    try {
-
-        const response = await axiosInstance.get(
-            "/admin-dashboard-statistics"
-        );
-
-        const statistics = response.data;
-
-        setAdmin((prevAdmin) => {
-
-            if (!prevAdmin || prevAdmin.role !== "ADMIN") {
-                return prevAdmin;
-            }
-
-            return {
-                ...prevAdmin,
-
-                totalUsers: statistics.totalUsers ?? 0,
-                loggedInUsers: statistics.loggedInUsers ?? 0,
-                activeUsers: statistics.activeUsers ?? 0,
-                inActiveUsers: statistics.inActiveUsers ?? 0,
-                blockedUsers: statistics.blockedUsers ?? 0,
-                deletedUsers: statistics.deletedUsers ?? 0
-
-            };
-
-        });
-
-        return statistics;
-
-    } catch (error) {
-
-        console.error(
-            "Dashboard statistics refresh error:",
-            error
-        );
-
-        return null;
-
-    }
-
-}, [admin?.role, setAdmin]);
+    }, [admin?.role]);
 
 
+    // Save admin changes in current tab sessionStorage
+    useEffect(() => {
 
-    // Clear admin data
+        if (admin?.role === "ADMIN") {
+            sessionStorage.setItem("user", JSON.stringify(admin));
+        }
+
+    }, [admin]);
+
+
+    // Fetch notifications after admin login
+    useEffect(() => {
+
+        if (admin?.role === "ADMIN" && admin?.id) {
+            fetchNotifications();
+        } else {
+            setNotifications([]);
+        }
+
+    }, [admin?.role, admin?.id, fetchNotifications]);
+
+
+    // Fetch unread contact messages after admin login
+    useEffect(() => {
+
+        if (admin?.role !== "ADMIN") return;
+
+        fetchUnreadContactMessages();
+
+        const interval = setInterval(() => {
+            fetchUnreadContactMessages();
+        }, 15000);
+
+        return () => clearInterval(interval);
+
+    }, [admin?.role, fetchUnreadContactMessages]);
+
+
+    // Clear admin session
     const clearAdmin = useCallback(() => {
 
         setAdmin(null);
         setNotifications([]);
 
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        sessionStorage.removeItem("token");
 
     }, []);
 
+
     return (
+        <adminContext.Provider value={{
 
-        <adminContext.Provider
-            value={{
+            admin,
+            setAdmin,
 
-                admin,
-                setAdmin,
-                updateAdmin,
-                clearAdmin,
+            updateAdmin,
+            clearAdmin,
 
-                token,
-                notifications,
-                setNotifications,
-                fetchNotifications,
-                updateUnReadNotifications,
-               refreshNotifications,
-                fetchEducation,
-                updateEducations,
-                 refreshStatistics,
-                refreshAdmin
+            token,
 
-            }}
-        >
+            notifications,
+            setNotifications,
 
+            fetchNotifications,
+            refreshNotifications,
+
+            updateUnReadNotifications,
+            updateUnReadContactMessages,
+            fetchUnreadContactMessages,
+
+            fetchEducation,
+            updateEducations,
+
+            refreshStatistics,
+            refreshAdmin
+
+        }}>
             {children}
-
         </adminContext.Provider>
-
     );
-
 }
+
 
 export function useAdmin() {
 
     const context = useContext(adminContext);
 
     if (!context) {
-
         throw new Error(
             "useAdmin must be used within an AdminProvider"
         );
-
     }
 
     return context;
-
 }

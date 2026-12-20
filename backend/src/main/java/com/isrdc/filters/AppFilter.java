@@ -1,4 +1,5 @@
 
+
 package com.isrdc.filters;
 
 import java.io.IOException;
@@ -60,6 +61,11 @@ public class AppFilter extends OncePerRequestFilter {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }
+
+                System.out.println("Authorization header present: true");
+                System.out.println("Bearer token present: " + (token != null));
+                System.out.println("Extracted username: " + username);
+
             }
 
             if (username != null &&
@@ -68,7 +74,13 @@ public class AppFilter extends OncePerRequestFilter {
                 UserDetails userDetails =
                         userServ.loadUserByUsername(username);
 
-                if (jwtServ.validateToken(token, userDetails)) {
+                boolean valid = jwtServ.validateToken(token, userDetails);
+
+                System.out.println("Username: " + username);
+                System.out.println("JWT Valid: " + valid);
+                System.out.println("Authorities: " + userDetails.getAuthorities());
+
+                if (valid) {
 
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(
@@ -84,7 +96,7 @@ public class AppFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext()
                             .setAuthentication(authToken);
-                    
+
                     System.out.println("Authentication: " +
                             SecurityContextHolder.getContext().getAuthentication());
 
@@ -95,12 +107,10 @@ public class AppFilter extends OncePerRequestFilter {
                     System.out.println("Authorities: " +
                             SecurityContextHolder.getContext()
                                     .getAuthentication().getAuthorities());
-                    
-                    
+
                 }
             }
 
-            // Continue filter chain for every request
             System.out.println("JWT: Before filterChain.doFilter()");
 
             filterChain.doFilter(request, response);
@@ -112,7 +122,7 @@ public class AppFilter extends OncePerRequestFilter {
             System.out.println("JWT FILTER EXCEPTION: " + e.getMessage());
             e.printStackTrace();
 
-            throw e;
+            throw new ServletException(e);
         }
     }
 }

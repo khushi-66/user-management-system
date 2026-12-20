@@ -4,6 +4,7 @@ import Footer from "../pages/Footer";
 import { themeContext } from "./ThemeProvider";
 import { Outlet, useLocation } from "react-router-dom";
 import { useUser } from "./UserProvider";
+import SessionManager from "./SessionManager";
 
 export default function Userdashboard() {
 
@@ -179,7 +180,7 @@ export default function Userdashboard() {
                 darkmode ? "bg-black text-white" : "bg-light text-dark"
             }`}
         >
-
+          
             {/* Navbar */}
             <UserNavbar />
 

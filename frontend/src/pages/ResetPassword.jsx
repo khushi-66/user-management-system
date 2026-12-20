@@ -1,8 +1,9 @@
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import lightLogo from "../assets/light-logo.png";
+import lightLogo from "../assets/CareerPiolet.png";
 import Modal from "../components/Modal";
 import { useState } from "react";
-import axios from "axios";
+
+import {useUser} from "../components/UserProvider";
 import axiosInstance from "../api/axiosInstance";
 export default function ResetPassword() {
 const{fetchNotifications,updateUnReadNotifications}=useUser();

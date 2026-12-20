@@ -28,7 +28,27 @@ private long blockedUsers;
 private long inActiveUsers;
 private long deletedUsers;
 private long loggedInUsers;
+private long unReadContactMessageCount;
 
+private Boolean passwordChangeRequired;
+
+
+
+public Boolean getPasswordChangeRequired() {
+	return passwordChangeRequired;
+}
+
+public void setPasswordChangeRequired(Boolean passwordChangeRequired) {
+	this.passwordChangeRequired = passwordChangeRequired;
+}
+
+public long getUnReadContactMessageCount() {
+	return unReadContactMessageCount;
+}
+
+public void setUnReadContactMessageCount(long unReadContactMessageCount) {
+	this.unReadContactMessageCount = unReadContactMessageCount;
+}
 
 public long getActiveUsers() {
 	return activeUsers;

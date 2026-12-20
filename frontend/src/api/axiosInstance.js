@@ -1,4 +1,5 @@
 
+
 import axios from "axios";
 
 const axiosInstance = axios.create({
@@ -18,18 +19,19 @@ let sessionExpiredHandled = false;
 axiosInstance.interceptors.request.use(
     (config) => {
 
-        // Get JWT token
-        const token = localStorage.getItem("token");
-
+        // Get JWT token from current browser tab
+        const token = sessionStorage.getItem("token");
+    console.log("Request Interceptor - Token:", token);
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+        } else {
+            delete config.headers.Authorization;
         }
 
         // Handle FormData requests (Image/File Upload)
         if (config.data instanceof FormData) {
             config.headers.delete?.("Content-Type");
 
-            // Fallback for plain object headers
             if (typeof config.headers.delete !== "function") {
                 delete config.headers["Content-Type"];
             }
@@ -49,26 +51,37 @@ axiosInstance.interceptors.request.use(
 // ===============================
 axiosInstance.interceptors.response.use(
     (response) => {
+        // Successful response
+        console.log("API SUCCESS:", {
+            url: response.config.url,
+            method: response.config.method,
+            status: response.status,
+            data: response.data
+        });
 
         return response;
     },
 
     (error) => {
 
-        if (error.response?.status === 401) {
+        if (error.response) {
 
-            console.log("401 Unauthorized → Session Expired");
+            if (error.response.status === 401) {
 
-            if (!sessionExpiredHandled) {
+                console.log("401 Unauthorized → Session Expired");
 
-                sessionExpiredHandled = true;
-
-                console.log("Dispatching jwt-expired event");
-
-                window.dispatchEvent(
-                    new Event("jwt-expired")
-                );
+                if (!sessionExpiredHandled) {
+                    sessionExpiredHandled = true;
+                    window.dispatchEvent(new Event("jwt-expired"));
+                }
             }
+
+            if (error.response.status === 403) {
+                console.error("403 FORBIDDEN: Backend rejected this request.");
+            }
+
+        } else {
+            console.error("NETWORK ERROR:", error.message);
         }
 
         return Promise.reject(error);

@@ -1,49 +1,105 @@
 
-import { useCallback,createContext, useContext, useState,useEffect } from "react";
+
+import {
+    useCallback,
+    createContext,
+    useContext,
+    useState,
+    useEffect
+} from "react";
+
 import axiosInstance from "../api/axiosInstance";
 
 export const userContext = createContext();
 
 export default function UserProvider({ children }) {
- console.log("UserProvider is rendering");
+
+    console.log("UserProvider is rendering");
+
+    // Load only USER account from current tab
     const [user, setUser] = useState(() => {
-        const storedUser = localStorage.getItem("user");
-        return storedUser ? JSON.parse(storedUser) : null;
+        try {
+            const storedUser = sessionStorage.getItem("user");
+            const parsedUser = storedUser
+                ? JSON.parse(storedUser)
+                : null;
+
+            return parsedUser?.role === "USER"
+                ? parsedUser
+                : null;
+
+        } catch (error) {
+            console.error("User session storage error:", error);
+            return null;
+        }
     });
+
     const [aiResponse, setAiResponse] = useState(() => {
-    const storedAI = localStorage.getItem("aiResponse");
-    return storedAI ? JSON.parse(storedAI) : null;
-});
- const [notifications, setNotifications] = useState([]);
-    const token = localStorage.getItem("token");
+        try {
+            const storedAI = sessionStorage.getItem("aiResponse");
 
+            return storedAI
+                ? JSON.parse(storedAI)
+                : null;
+
+        } catch (error) {
+            console.error("AI response storage error:", error);
+            return null;
+        }
+    });
+
+    const [notifications, setNotifications] = useState([]);
+
+    const token = sessionStorage.getItem("token");
+
+
+    // ===============================
+    // UPDATE AI RESPONSE
+    // ===============================
     const updateAIResponse = (data) => {
-    setAiResponse(data);
 
-    if (data) {
-        localStorage.setItem("aiResponse", JSON.stringify(data));
-    } else {
-        localStorage.removeItem("aiResponse");
-    }
-};
-    // Update unread notification count
-    const updateUnReadNotifications = (count) => {
+        setAiResponse(data);
+
+        if (data) {
+            sessionStorage.setItem(
+                "aiResponse",
+                JSON.stringify(data)
+            );
+        } else {
+            sessionStorage.removeItem("aiResponse");
+        }
+    };
+
+
+    // ===============================
+    // UPDATE UNREAD NOTIFICATION COUNT
+    // ===============================
+    const updateUnReadNotifications = useCallback((count) => {
 
         setUser((prevUser) => {
+
             if (!prevUser) return prevUser;
 
             const updatedUser = {
                 ...prevUser,
+                unreadNotifications: count,
                 unReadNotifications: count
             };
 
-            localStorage.setItem("user", JSON.stringify(updatedUser));
+            sessionStorage.setItem(
+                "user",
+                JSON.stringify(updatedUser)
+            );
 
             return updatedUser;
         });
-    };
 
-    // Update user data
+    }, []);
+
+
+    // ===============================
+    // UPDATE USER DATA
+    // ===============================
     const updateUser = (updatedData) => {
 
         setUser((prevUser) => {
@@ -62,144 +118,179 @@ export default function UserProvider({ children }) {
                 }
                 : updatedData;
 
-            localStorage.setItem("user", JSON.stringify(updatedUser));
+            sessionStorage.setItem(
+                "user",
+                JSON.stringify(updatedUser)
+            );
 
             return updatedUser;
         });
     };
 
-const refreshAIResponse = async () => {
- console.log("Refreshing AI Insights for user:", user.id);
-         console.log("Refreshing AI Insights for user:", user.profile.profileId);
-        
-    if (!user?.profile?.profileId) {
-        return null;
-    }
 
-    try {
-       
-        const response = await axiosInstance.get(
-            `/get-ai-insights/${user.id}`
-        );
+    // ===============================
+    // REFRESH AI RESPONSE
+    // ===============================
+    const refreshAIResponse = async () => {
 
-        const latestAIResponse = response.data.aiResponse;
+        if (!user?.profile?.profileId) {
+            return null;
+        }
 
-        setAiResponse(latestAIResponse);
+        try {
 
-        localStorage.setItem(
-            "aiResponse",
-            JSON.stringify(latestAIResponse)
-        );
-
-        return latestAIResponse;
-
-    } catch (error) {
-        console.error("Refresh AI Insights error:", error);
-        throw error;
-    }
-};
-
-// Fetch latest user object from backend
-const refreshUser = async () => {
-    if (!user?.id || !user?.logId) {
-        return null;
-    }
-
-    try {
-        const response = await axiosInstance.get(
-            `/get-user/${user.id}/${user.logId}`
-        );
-
-        const latestUser = response.data;
-
-        if (latestUser.status !== "success") {
-            throw new Error(
-                latestUser.responseMsg || "Unable to fetch latest user"
+            const response = await axiosInstance.get(
+                `/get-ai-insights/${user.id}`
             );
+
+            const latestAIResponse = response.data.aiResponse;
+console.log("Latest AI Response:", latestAIResponse);
+            setAiResponse(latestAIResponse);
+
+            sessionStorage.setItem(
+                "aiResponse",
+                JSON.stringify(latestAIResponse)
+            );
+
+            return latestAIResponse;
+
+        } catch (error) {
+
+            console.error("Refresh AI Insights error:", error);
+            throw error;
+        }
+    };
+
+
+    // ===============================
+    // REFRESH USER DETAILS
+    // ===============================
+    const refreshUser = async () => {
+
+        if (!user?.id || !user?.logId) {
+            return null;
         }
 
-        const updatedUser = {
-            ...user,
+        try {
 
-            id: latestUser.userId,
-            name: latestUser.username,
-            role: latestUser.role,
-            email: latestUser.email,
-            phone: latestUser.phone,
-            status: latestUser.accountStatus,
+            const response = await axiosInstance.get(
+                `/get-user/${user.id}/${user.logId}`
+            );
 
-            emailVerificationStatus:
-                latestUser.emailVerificationStatus,
+            const latestUser = response.data;
 
-            phoneVerificationStatus:
-                latestUser.phoneVerificationStatus,
-
-            unReadNotifications:
-                latestUser.unreadNotifications ?? 0,
-
-            educations:
-                latestUser.userEducations ?? [],
-
-            profile: {
-                ...user.profile,
-                ...(latestUser.userProfile || {})
+            if (latestUser.status !== "success") {
+                throw new Error(
+                    latestUser.responseMsg ||
+                    "Unable to fetch latest user"
+                );
             }
-        };
 
-        setUser(updatedUser);
+            const updatedUser = {
 
-        localStorage.setItem(
-            "user",
-            JSON.stringify(updatedUser)
-        );
+                ...user,
 
-        return updatedUser;
+                id: latestUser.userId,
+                name: latestUser.username,
+                role: latestUser.role,
+                email: latestUser.email,
+                phone: latestUser.phone,
+                status: latestUser.accountStatus,
 
-    } catch (error) {
-        console.error("Refresh user error:", error);
-        throw error;
-    }
-};
+                emailVerificationStatus:
+                    latestUser.emailVerificationStatus,
 
-const updateEducations = (educations) => {
-    setUser((prevUser) => {
-        if (!prevUser) return prevUser;
+                passwordChangeRequired:
+                    latestUser.passwordChangeRequired ??
+                    user.passwordChangeRequired ??
+                    false,
 
-        const updatedUser = {
-            ...prevUser,
-            educations: educations
-        };
+                phoneVerificationStatus:
+                    latestUser.phoneVerificationStatus,
 
-        localStorage.setItem(
-            "user",
-            JSON.stringify(updatedUser)
-        );
+                unReadNotifications:
+                    latestUser.unreadNotifications ?? 0,
 
-        return updatedUser;
-    });
-};
-// Fetch latest education records
-const fetchEducation = async () => {
-    if (!user?.profile?.profileId) return;
+                educations:
+                    latestUser.userEducations ?? [],
 
-    try {
-        const response = await axiosInstance.get(
-            `/fetch-educations/${user.profile.profileId}`
-        );
+                profile: {
+                    ...user.profile,
+                    ...(latestUser.userProfile || {})
+                }
+            };
 
-        if (response.data.status === "success") {
-            updateEducations(response.data.educations || []);
-          
+            setUser(updatedUser);
+
+            sessionStorage.setItem(
+                "user",
+                JSON.stringify(updatedUser)
+            );
+
+            return updatedUser;
+
+        } catch (error) {
+
+            console.error("Refresh user error:", error);
+            throw error;
         }
+    };
 
-    } catch (error) {
-        console.error("Fetch education error:", error);
-    }
-};
 
-// Update education list in user state
+    // ===============================
+    // UPDATE EDUCATIONS
+    // ===============================
+    const updateEducations = (educations) => {
 
-    // Fetch notifications whenever user changes
+        setUser((prevUser) => {
+
+            if (!prevUser) return prevUser;
+
+            const updatedUser = {
+                ...prevUser,
+                educations: educations
+            };
+
+            sessionStorage.setItem(
+                "user",
+                JSON.stringify(updatedUser)
+            );
+
+            return updatedUser;
+        });
+    };
+
+
+    // ===============================
+    // FETCH EDUCATION
+    // ===============================
+    const fetchEducation = async () => {
+
+        if (!user?.profile?.profileId) return;
+
+        try {
+
+            const response = await axiosInstance.get(
+                `/fetch-educations/${user.profile.profileId}`
+            );
+
+            if (response.data.status === "success") {
+
+                updateEducations(
+                    response.data.educations || []
+                );
+            }
+
+        } catch (error) {
+
+            console.error("Fetch education error:", error);
+        }
+    };
+
+
+    // ===============================
+    // FETCH USER NOTIFICATIONS
+    // ===============================
     const fetchNotifications = async () => {
 
         if (!user?.id) {
@@ -212,48 +303,80 @@ const fetchEducation = async () => {
             const response = await axiosInstance.get(
                 `/get-all-notifications/${user.id}`
             );
- 
-            // Assuming backend returns an array
-            setNotifications(response.data.notifications || []);
-           updateUnReadNotifications(response.data.unReadNotifications || 0);
+     console.log("Notifications fetch response:", response.data);
+            setNotifications(
+                response.data.notifications || []
+            );
+
+            updateUnReadNotifications(
+                response.data.unReadNotifications || 0
+            );
+
         } catch (error) {
+
             console.error("Notifications fetch error:", error);
         }
     };
-    
-useEffect(() => {
-    if (user?.id) {
-        fetchNotifications();
-        refreshAIResponse();
-    } else {
-        setNotifications([]);
-    }
-}, [user?.id]);
-    // Clear user data
+
+
+    // ===============================
+    // FETCH DATA WHEN USER CHANGES
+    // ===============================
+    useEffect(() => {
+
+        if (user?.id && user?.role === "USER") {
+
+            fetchNotifications();
+            refreshAIResponse();
+
+        } else {
+
+            setNotifications([]);
+        }
+
+    }, [user?.id]);
+
+
+    // ===============================
+    // CLEAR USER SESSION
+    // ===============================
     const clearUser = () => {
-       setAiResponse(null);
-localStorage.removeItem("aiResponse");
+
+        setAiResponse(null);
         setUser(null);
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
+        setNotifications([]);
+
+        sessionStorage.removeItem("aiResponse");
+        sessionStorage.removeItem("user");
+        sessionStorage.removeItem("token");
     };
 
+
     return (
+
         <userContext.Provider
             value={{
+
                 user,
                 setUser,
                 clearUser,
                 updateUser,
+
                 updateUnReadNotifications,
+
                 token,
+
                 fetchEducation,
                 fetchNotifications,
                 notifications,
+
                 refreshUser,
-                 aiResponse,refreshAIResponse,
-        setAiResponse,
-        updateAIResponse
+
+                aiResponse,
+                refreshAIResponse,
+                setAiResponse,
+                updateAIResponse
+
             }}
         >
             {children}
@@ -261,12 +384,17 @@ localStorage.removeItem("aiResponse");
     );
 }
 
+
 export function useUser() {
- console.log("useUser context  ");
+
+    console.log("useUser context");
+
     const context = useContext(userContext);
 
     if (!context) {
-        throw new Error("useUser must be used within a UserProvider");
+        throw new Error(
+            "useUser must be used within a UserProvider"
+        );
     }
 
     return context;

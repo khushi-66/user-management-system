@@ -23,6 +23,16 @@ public class Token {
 	@OneToOne
 	@JoinColumn(name="user_id")
 	private User user;
+	
+	private String tokenType;
+
+	public String getTokenType() {
+	    return tokenType;
+	}
+
+	public void setTokenType(String tokenType) {
+	    this.tokenType = tokenType;
+	}
 	public Integer getTokenId() {
 		return tokenId;
 	}

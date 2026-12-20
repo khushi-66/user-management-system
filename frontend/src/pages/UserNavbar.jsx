@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useContext, useState } from "react";
 
 import darkLogo from "../assets/dark-logo.svg";
-import lightLogo from "../assets/light-logo.png";
+import lightLogo from "../assets/CareerPiolet.png";
 
 import { themeContext } from "../components/ThemeProvider";
 import { ProfilePhoto } from "../components/ProfilePhoto";
@@ -68,8 +68,8 @@ const handleDeleteConfirm = async () => {
 
                 clearUser();
 
-                localStorage.removeItem("notifications");
-
+                sessionStorage.removeItem("notifications");
+                sessionStorage.removeItem("aiResponse");
                 setModalData({
                     type:"success",
                     msg:"You have been logged out successfully.",

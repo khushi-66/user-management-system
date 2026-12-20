@@ -13,7 +13,15 @@ public class ContactDto {
     private String message;
      private String subject;
     private LocalDateTime createAt=LocalDateTime.now();
+private String status;
 
+
+	public String getStatus() {
+	return status;
+}
+public void setStatus(String status) {
+	this.status = status;
+}
 	public Integer getContactId() {
 		return contactId;
 	}

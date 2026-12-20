@@ -1,4 +1,5 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
 import Modal from "./Modal";
 import { themeContext } from "./ThemeProvider";
@@ -6,45 +7,205 @@ import { ProfilePhoto } from "./ProfilePhoto";
 import { useUser } from "./UserProvider";
 import { useAdmin } from "./AdminProvider";
 
+// Normalize API payloads so education records are always represented as an array.
+const normalizeEducationList = (value) => {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== "object") return [];
+
+    const possibleLists = [
+        value.userEducations,
+        value.educations,
+        value.educationList,
+        value.data,
+        value.content,
+        value.result
+    ];
+
+    for (const list of possibleLists) {
+        if (Array.isArray(list)) return list;
+        if (list && typeof list === "object") {
+            const nestedList = normalizeEducationList(list);
+            if (nestedList.length > 0) return nestedList;
+        }
+    }
+    return [];
+};
 export default function Profile() {
-    const [selectedEducationId, setSelectedEducationId] = useState(null);
-    const{user}=useUser();
-const photoInputRef = useRef(null);
-    const { fetchNotifications,refreshUser,fetchEducation,
-        updateUser,updateAiResponse,refreshAIResponse,
-        aiResponse,notifications
-        ,updateUnReadNotifications } = useUser();
-const emailVerificationStatus =  user?.emailVerificationStatus;
- const phoneVerificationStatus = user?.phoneVerificationStatus;
-const  profile = user?.profile || {};
-const    educationList = user?.educations || [];
-       const isProfileComplete = Boolean(
-        user?.name?.trim() &&
-        user?.email?.trim() &&
-        user?.phone?.trim() &&
-        profile.profession?.trim()
+    const photoInputRef = useRef(null);
+    const location = useLocation();
+    const { userId } = useParams();
+const [selectedEducationId, setSelectedEducationId] = useState(null);
+    // User and Admin contexts are kept separate. The selected user's data
+    // (Manage Users -> View Profile) is stored locally in this component.
+    const {
+        user: loggedInUser,
+        fetchNotifications: fetchUserNotifications,
+        refreshUser: refreshUserContext,
+        fetchEducation: fetchUserEducation,
+        updateUser: updateUserContext,
+        refreshAIResponse: refreshUserAIResponse,
+        updateUnReadNotifications: updateUserUnreadNotifications
+    } = useUser();
+
+    const {
+        admin,
+        updateAdmin,
+        refreshAdmin,
+        fetchNotifications: fetchAdminNotifications,
+        fetchEducation: fetchAdminEducation,
+        updateUnReadNotifications: updateAdminUnreadNotifications
+    } = useAdmin();
+
+    const isManageUserMode = location.pathname.startsWith("/admin/manage-users/");
+    const isAdminMode = location.pathname.startsWith("/admin");
+    const [selectedUser, setSelectedUser] = useState(null);
+
+    const mapSelectedUser = (data) => ({
+        id: data?.userId ?? data?.id,
+        name: data?.username || data?.name || "",
+        email: data?.email || "",
+        phone: data?.phone || "",
+        role: data?.role,
+        status: data?.accountStatus,
+        accountStatus: data?.accountStatus,
+        emailVerificationStatus: data?.emailVerificationStatus,
+        phoneVerificationStatus: data?.phoneVerificationStatus,
+        unreadNotifications: data?.unreadNotifications ?? 0,
+        logId: data?.logId,
+        lastLogin: data?.lastLogin,
+        profile: data?.userProfile || data?.profile || {},
+        educations: normalizeEducationList(data?.userEducations ?? data?.educations)
+    });
+
+    useEffect(() => {
+        if (!isManageUserMode || !userId || !admin?.logId) return;
+
+        let cancelled = false;
+        const loadSelectedUser = async () => {
+            try {
+                const response = await axiosInstance.get(`/get-user/${userId}/${admin.logId}`);
+                if (!cancelled) {
+                    setSelectedUser(mapSelectedUser(response.data));
+                }
+            } catch (error) {
+                console.error("Unable to load selected user's profile:", error);
+                if (!cancelled) setSelectedUser(null);
+            }
+        };
+
+        setSelectedUser(null);
+        loadSelectedUser();
+        return () => { cancelled = true; };
+    }, [isManageUserMode, userId, admin?.logId]);
+
+    const activeUser = isManageUserMode
+        ? selectedUser
+        : isAdminMode
+            ? admin
+            : loggedInUser;
+
+    // Keep the original component's variable name so the existing form and JSX
+    // continue to work against the active account in all three routes.
+    const user = activeUser;
+    const profile = user?.profile || {};
+    const profileId = profile.profileId;
+    const educationList = normalizeEducationList(user?.educations);
+    const emailVerificationStatus = user?.emailVerificationStatus;
+    const phoneVerificationStatus = user?.phoneVerificationStatus;
+
+    const updateUser = (updatedData) => {
+        if (isManageUserMode) {
+            setSelectedUser(previous => previous ? ({
+                ...previous,
+                ...updatedData,
+                profile: { ...(previous.profile || {}), ...(updatedData.profile || {}) }
+            }) : previous);
+        } else if (isAdminMode) {
+            updateAdmin(updatedData);
+        } else {
+            updateUserContext(updatedData);
+        }
+    };
+
+    const refreshUser = async () => {
+        if (isManageUserMode) {
+            if (!userId || !admin?.logId) return;
+            const response = await axiosInstance.get(`/get-user/${userId}/${admin.logId}`);
+            setSelectedUser(mapSelectedUser(response.data));
+            return response;
+        }
+        return isAdminMode ? refreshAdmin() : refreshUserContext();
+    };
+
+    const fetchEducation = async () => {
+        try {
+            if (isManageUserMode) {
+                if (!profileId) return [];
+                const response = await axiosInstance.get(`/fetch-educations/${profileId}`);
+                const latestEducations = normalizeEducationList(response.data);
+                setSelectedUser(previous => previous
+                    ? { ...previous, educations: latestEducations }
+                    : previous
+                );
+                return latestEducations;
+            }
+
+            const response = isAdminMode
+                ? await fetchAdminEducation()
+                : await fetchUserEducation();
+            return normalizeEducationList(response?.data ?? response);
+        } catch (error) {
+            console.error("Error fetching education:", error);
+            throw error;
+        }
+    };
+
+    const fetchNotifications = () => isAdminMode
+        ? fetchAdminNotifications()
+        : fetchUserNotifications();
+
+    const updateUnReadNotifications = (count) => {
+        if (count === undefined || count === null) return;
+        if (isAdminMode) updateAdminUnreadNotifications(count);
+        else updateUserUnreadNotifications(count);
+    };
+
+    // AI insights belong to the signed-in user profile only, not Admin or
+    // an account being viewed by an administrator.
+    const refreshAIResponse = () => isManageUserMode || isAdminMode
+        ? Promise.resolve()
+        : refreshUserAIResponse();
+
+    const isProfileComplete = Boolean(
+        user?.name?.trim() && user?.email?.trim() && user?.phone?.trim() && profile.profession?.trim()
     );
-     const [personalForm, setPersonalForm] = useState(() => ({
-        profileId: profileId || null,
-        name: user?.name || "",
-        email: user?.email || "",
-        phone: user?.phone || "",
-        profession: profile.profession || "",
-        bio: profile.bio || "",
-        profileUrl: profile.profileUrl || "",
-        dob: profile.dob.split("T")[0] || "",
-        age: profile.age || "",
-        address: profile.address || "",
-        skills: Array.isArray(profile.skills)
-            ? profile.skills.join(", ")
-            : profile.skills || "",
-        careerInterests: Array.isArray(profile.careerInterests)
-            ? profile.careerInterests.join(", ")
-            : profile.careerInterests || ""
-    }));
+
+    const createPersonalForm = (account) => {
+        const accountProfile = account?.profile || {};
+        return {
+            profileId: accountProfile.profileId || null,
+            name: account?.name || "",
+            email: account?.email || "",
+            phone: account?.phone || "",
+            profession: accountProfile.profession || "",
+            bio: accountProfile.bio || "",
+            profileUrl: accountProfile.profileUrl || "",
+            dob: accountProfile.dob ? String(accountProfile.dob).split("T")[0] : "",
+            age: accountProfile.age || "",
+            address: accountProfile.address || "",
+            skills: Array.isArray(accountProfile.skills)
+                ? accountProfile.skills.join(", ")
+                : accountProfile.skills || "",
+            careerInterests: Array.isArray(accountProfile.careerInterests)
+                ? accountProfile.careerInterests.join(", ")
+                : accountProfile.careerInterests || ""
+        };
+    };
+
+    const [personalForm, setPersonalForm] = useState(() => createPersonalForm(activeUser));
     const isEmailVerified = emailVerificationStatus === "VERIFIED";
-const isPhoneVerified = phoneVerificationStatus === "VERIFIED";
- const profileId = profile.profileId;
+    const isPhoneVerified = phoneVerificationStatus === "VERIFIED";
+
  const { darkmode } = useContext(themeContext);
     const [showModal, setShowModal] = useState(false);
     const [modalData, setModalData] = useState({
@@ -63,9 +224,17 @@ const [phoneOtp, setPhoneOtp] = useState(["", "", "", ""]);
     const [showEducationForm, setShowEducationForm] = useState(false);
  const[isEmailSent,setIsEmailSent]=useState( false);
     const [photo, setPhoto] = useState(null);
+    const [photoAction, setPhotoAction] = useState("");
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
 const[isEmailValidated,setIsEmailValidated]=useState(false);
+
+useEffect(() => {
+    if (!isEditingPersonal && !isEditingEmail && !isEditingPhone && activeUser) {
+        setPersonalForm(createPersonalForm(activeUser));
+    }
+}, [activeUser, isEditingPersonal, isEditingEmail, isEditingPhone]);
+
 
 const cancelPhoneChange = () => {
     setPersonalForm(prev => ({
@@ -136,7 +305,9 @@ const openPhoneConfirmation = () => {
     setModalData({
         title: "Confirm Phone Change",
         type: "info",
-        message: "An OTP will be sent to your new phone number. Your phone number will be updated only after successful OTP verification. Do you want to continue?"
+        message: isManageUserMode
+            ? "Are you sure you want to update this user's phone number?"
+            : "An OTP will be sent to your new phone number. Your phone number will be updated only after successful OTP verification. Do you want to continue?"
     });
 
     setShowModal(true);
@@ -152,25 +323,38 @@ const sendPhoneOTP = async () => {
     try {
         setLoading(true);
 
-        const response = await axiosInstance.get(
-            "/send-otp-updatephone",
-            {
-                params: {
-                    phone: personalForm.phone.trim(),
-                    userId:user.id
-                }
+        if (isManageUserMode) {
+            const response = await axiosInstance.put(
+                `/admin/update-user-phone/${user.id}`,
+                { phone: personalForm.phone.trim() }
+            );
+            if (response.data.status === "success") {
+                await refreshUser();
+                setIsPhoneValidated(false);
+                setIsEditingPhone(false);
+                setModalData({
+                    title: "Phone Updated",
+                    type: "success",
+                    message: "The user's phone number has been updated successfully."
+                });
+                setShowModal(true);
             }
-        );
-      if(response.data.status === "success"){
-       await refreshUser();
-        setIsPhoneOtpSent(true);
-          setModalData({
-            title: "OTP Sent",
-            type: "success",
-            message: "OTP has been sent successfully to your new phone number."
-        });
-
-        setShowModal(true);}
+        } else {
+            const response = await axiosInstance.get(
+                "/send-otp-updatephone",
+                { params: { phone: personalForm.phone.trim(), userId: user.id } }
+            );
+            if (response.data.status === "success") {
+                await refreshUser();
+                setIsPhoneOtpSent(true);
+                setModalData({
+                    title: "OTP Sent",
+                    type: "success",
+                    message: "OTP has been sent successfully to your new phone number."
+                });
+                setShowModal(true);
+            }
+        }
 
     } catch (error) {
         showError(
@@ -314,7 +498,9 @@ const openEmailConfirmation = () => {
     setModalData({
         title: "Confirm Email Change",
         type: "info",
-        message: "We will send a verification link to your new email address. Your email address will be updated only after successful verification. Do you want to continue?"
+        message: isManageUserMode
+            ? "Are you sure you want to update this user's email address?"
+            : "We will send a verification link to your new email address. Your email address will be updated only after successful verification. Do you want to continue?"
     });
 
     setShowModal(true);
@@ -351,12 +537,8 @@ const validateEmail = () => {
     }
 
     if (!user?.id) {
-        showError("User ID not found. Please log in again.");
+        showError("Account ID not found. Please try again.");
         return;
-    }
-
-    if(isEmailValidated){
-      setCanShowVerified(false);
     }
 
     setShowModal(false);
@@ -366,24 +548,38 @@ const validateEmail = () => {
     try {
         const email = personalForm.email.trim();
 
-        const resp = await axiosInstance.post(
-            `/send-update-email`,{
-                email:email,userId:user.id
+        if (isManageUserMode) {
+            const resp = await axiosInstance.put(
+                `/admin/update-user-email/${user.id}`,
+                { email }
+            );
+            if (resp.data.status === "success") {
+                await refreshUser();
+                setIsEmailValidated(false);
+                setIsEditingEmail(false);
+                setModalData({
+                    title: "Email Updated",
+                    type: "success",
+                    message: "The user's email address has been updated successfully."
+                });
+                setShowModal(true);
             }
-        );
-
-        if (resp.data.status === "success") {
-              await refreshUser();
-           await fetchNotifications();
-           updateUnReadNotifications(resp.data.unReadNotifications);
-            setIsEmailSent(true);
-            setModalData({
-                title: "Verification Email Sent",
-                type: "success",
-                message: "A verification email has been sent to your new email address. Please check your inbox and follow the instructions to complete the email update process."
-            });
-
-            setShowModal(true);
+        } else {
+            const resp = await axiosInstance.post(
+                `/send-update-email`, { email, userId: user.id }
+            );
+            if (resp.data.status === "success") {
+                await refreshUser();
+                await fetchNotifications();
+                updateUnReadNotifications(resp.data.unReadNotifications);
+                setIsEmailSent(true);
+                setModalData({
+                    title: "Verification Email Sent",
+                    type: "success",
+                    message: "A verification email has been sent to your new email address. Please check your inbox and follow the instructions to complete the email update process."
+                });
+                setShowModal(true);
+            }
         }
 
     } catch (error) {
@@ -639,23 +835,7 @@ const validatePersonalInfo = () => {
     };
 
     const cancelPersonalEdit = () => {
-
-        setPersonalForm({
-            name: user?.name || "",
-            email: user?.email || "",
-            phone: user?.phone || "",
-            profession: profile.profession || "",
-            bio: profile.bio || "",
-            dob: profile.dob || "",
-            address: profile.address || "",
-            skills: Array.isArray(profile.skills)
-                ? profile.skills.join(", ")
-                : profile.skills || "",
-            careerInterests: Array.isArray(profile.careerInterests)
-                ? profile.careerInterests.join(", ")
-                : profile.careerInterests || ""
-        });
-
+        setPersonalForm(createPersonalForm(user));
         setIsEditingPersonal(false);
     };
 
@@ -705,28 +885,43 @@ const validatePersonalInfo = () => {
 
     
     const updateUserPhoto = (responseData) => {
+        const updatedUrl = responseData?.profileUrl ?? null;
 
-        const updatedUrl = responseData?.profileUrl ?? "";
-
-        // Update profile photo in UserContext
-        // updateUser also updates localStorage
+        // In Manage Users mode, update the selected user's local profile state.
+        // In My Profile mode, update the signed-in user's/admin's context.
         updateUser({
             profile: {
                 profileUrl: updatedUrl
             }
         });
 
-        // Update unread notification count
-        if (responseData?.unreadNotifications !== undefined) {
-
-            updateUnReadNotifications(
-                responseData.unreadNotifications
-            );
+        // The notification count in these responses belongs to the profile's
+        // actual user only when this is the signed-in account's own profile.
+        if (!isManageUserMode) {
+            const unreadCount =
+                responseData?.unReadNotifications ??
+                responseData?.unreadNotifications;
+            if (unreadCount !== undefined && unreadCount !== null) {
+                updateUnReadNotifications(unreadCount);
+            }
         }
     };
 
-    const updatePhoto = async () => {
+    const refreshOwnNotificationsSafely = () => {
+        // When an admin views another user's profile, do not refresh the
+        // admin's notification list as if it belonged to the selected user.
+        if (!isManageUserMode) {
+            fetchNotifications().catch(error => {
+                console.error("Unable to refresh notifications:", error);
+            });
+        }
+    };
 
+    // ---------------------------------
+    // UPDATE PROFILE PHOTO
+    // ---------------------------------
+
+    const updatePhoto = async () => {
         if (!photo) {
             showError("Please select a photo first.");
             return;
@@ -738,34 +933,25 @@ const validatePersonalInfo = () => {
         }
 
         const formData = new FormData();
-
         formData.append("photo", photo);
         formData.append("profileId", profileId);
 
-        setLoading(true);
+        setPhotoAction("updating");
         setMessage("");
 
         try {
-
-            const response = await axiosInstance.post(
-                "/update-profile-pic",
-                formData
-            );
-            fetchNotifications(); // Fetch notifications after updating the photo
+            const response = await axiosInstance.post("/update-profile-pic", formData);
             console.log("UPDATE PHOTO RESPONSE:", response.data);
 
             const responseData = response.data;
-
-            if (
-                !responseData?.profileUrl ||
-                typeof responseData.profileUrl !== "string"
-            ) {
+            if (!responseData?.profileUrl || typeof responseData.profileUrl !== "string") {
                 throw new Error("Invalid profile photo URL received.");
             }
 
             updateUserPhoto(responseData);
-
+            refreshOwnNotificationsSafely();
             setPhoto(null);
+            if (photoInputRef.current) photoInputRef.current.value = "";
 
             setModalData({
                 title: "Success",
@@ -773,19 +959,15 @@ const validatePersonalInfo = () => {
                 message: "Profile photo updated successfully."
             });
             setShowModal(true);
-
         } catch (error) {
-
             console.error("Profile photo update error:", error);
-
             showError(
                 error.response?.data?.message ||
                 error.message ||
                 "Profile photo update failed."
             );
-
         } finally {
-            setLoading(false);
+            setPhotoAction("");
         }
     };
 
@@ -794,7 +976,6 @@ const validatePersonalInfo = () => {
     // ---------------------------------
 
     const uploadPhoto = async () => {
-
         if (!photo) {
             showError("Please select a photo first.");
             return;
@@ -806,35 +987,25 @@ const validatePersonalInfo = () => {
         }
 
         const formData = new FormData();
-
         formData.append("photo", photo);
         formData.append("profileId", profileId);
 
-        setLoading(true);
+        setPhotoAction("uploading");
         setMessage("");
 
         try {
-
-            const response = await axiosInstance.post(
-                "/upload-profile-pic",
-                formData
-            );
-         fetchNotifications(); // Fetch notifications after uploading the photo
+            const response = await axiosInstance.post("/upload-profile-pic", formData);
             console.log("UPLOAD PHOTO RESPONSE:", response.data);
 
             const responseData = response.data;
-
-            // Backend should return an object containing profileUrl
-            if (
-                !responseData?.profileUrl ||
-                typeof responseData.profileUrl !== "string"
-            ) {
+            if (!responseData?.profileUrl || typeof responseData.profileUrl !== "string") {
                 throw new Error("Invalid profile photo URL received.");
             }
 
             updateUserPhoto(responseData);
-
+            refreshOwnNotificationsSafely();
             setPhoto(null);
+            if (photoInputRef.current) photoInputRef.current.value = "";
 
             setModalData({
                 title: "Success",
@@ -842,19 +1013,15 @@ const validatePersonalInfo = () => {
                 message: "Profile photo uploaded successfully."
             });
             setShowModal(true);
-
         } catch (error) {
-
             console.error("Profile photo upload error:", error);
-
             showError(
                 error.response?.data?.message ||
                 error.message ||
                 "Profile photo upload failed."
             );
-
         } finally {
-            setLoading(false);
+            setPhotoAction("");
         }
     };
 
@@ -863,45 +1030,39 @@ const validatePersonalInfo = () => {
     // ---------------------------------
 
     const removePhoto = () => {
-
         setModalData({
             title: "Remove Profile Photo",
             message: "Are you sure you want to remove your profile photo?",
             type: "info"
         });
-
         setShowModal(true);
     };
 
     const confirmRemovePhoto = async () => {
         setShowModal(false);
- console.log("Confirm button clicked");
-   if (photoInputRef.current) {
-            photoInputRef.current.value = "";
-        }
-  setPhoto(null); // Clear the photo state
+
+        if (photoInputRef.current) photoInputRef.current.value = "";
+        setPhoto(null);
+
         if (!profileId) {
             showError("User profile ID not found.");
             return;
         }
 
-        setLoading(true);
+        setPhotoAction("removing");
         setMessage("");
-console.log("Removing profile photo for profileId:", profileId);
-        try {
 
-            const response = await axiosInstance.delete(
-                `/remove-profile-pic/${profileId}`
-            );
-fetchNotifications(); // Fetch notifications after removing the photo
+        try {
+            const response = await axiosInstance.delete(`/remove-profile-pic/${profileId}`);
             console.log("REMOVE PHOTO RESPONSE:", response.data);
 
             updateUserPhoto({
-                profileUrl:null ,
-                unreadNotifications: response.data?.unreadNotifications
+                profileUrl: null,
+                unReadNotifications:
+                    response.data?.unReadNotifications ??
+                    response.data?.unreadNotifications
             });
-
-            setPhoto(null);
+            refreshOwnNotificationsSafely();
 
             setModalData({
                 title: "Success",
@@ -909,18 +1070,14 @@ fetchNotifications(); // Fetch notifications after removing the photo
                 message: "Profile photo removed successfully."
             });
             setShowModal(true);
-
         } catch (error) {
-
             console.error("Remove profile photo error:", error);
-
             showError(
                 error.response?.data?.message ||
                 "Unable to remove profile photo."
             );
-
         } finally {
-            setLoading(false);
+            setPhotoAction("");
         }
     };
 
@@ -929,7 +1086,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
     // ---------------------------------
 
     const validateEducation = () => {
-
+   const currentYear = new Date().getFullYear();
     const qualification = education.qualification.trim();
     const college = education.schoolOrCollegeName.trim();
     const startYear = Number(education.startYear);
@@ -940,7 +1097,14 @@ fetchNotifications(); // Fetch notifications after removing the photo
     const result = education.result !== ""
         ? Number(education.result)
         : null;
-
+if (
+    education.currentlyStudying &&
+    endYear !== null &&
+    endYear < currentYear
+) {
+    showError("Expected end year cannot be earlier than the current year.");
+    return false;
+}
     if (!qualification) {
         showError("Please select your qualification.");
         return false;
@@ -956,7 +1120,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
         return false;
     }
 
-    const currentYear = new Date().getFullYear();
+   
 
     if (startYear < 1950 || startYear > currentYear) {
         showError("Please enter a valid starting year.");
@@ -1006,27 +1170,41 @@ fetchNotifications(); // Fetch notifications after removing the photo
 
     return true;
 };
-    const handleEducationChange = (e) => {
 
-        const {
-            name,
-            value,
-            type,
-            checked
-        } = e.target;
+  const handleEducationChange = (e) => {
+    const { name, value, type, checked } = e.target;
 
-        setEducation(prev => ({
-            ...prev,
-            [name]: type === "checkbox"
-                ? checked
-                : value
-        }));
-    };
+    const currentYear = new Date().getFullYear();
+
+    if (
+        name === "currentlyStudying" &&
+        checked &&
+        education.endYear &&
+        Number(education.endYear) < currentYear
+    ) {
+        showError("You cannot select Currently Studying with a past expected end year.");
+        return;
+    }
+
+    if (
+        name === "endYear" &&
+        education.currentlyStudying &&
+        value &&
+        Number(value) < currentYear
+    ) {
+        showError("Expected end year cannot be earlier than the current year.");
+        return;
+    }
+
+    setEducation(prev => ({
+        ...prev,
+        [name]: type === "checkbox" ? checked : value
+    }));
+};
 
     const resetEducation = () => {
-
         setEducation(initialEducation);
-
+        setSelectedEducationId(null);
         setEditingEducation(false);
         setShowEducationForm(false);
     };
@@ -1059,7 +1237,7 @@ fetchNotifications(); // Fetch notifications after removing the photo
     };
 
     const saveEducation = async (e) => {
-e.preventDefault();
+e?.preventDefault?.();
             setShowModal(false);
             if(!validateEducation()){
                 return ;
@@ -1096,7 +1274,7 @@ e.preventDefault();
                    await refreshAIResponse();
                    } else {
                      resp= await axiosInstance.post(
-                     `save-education/${user.profile.profileId}`,
+                     `save-education/${profileId}`,
                       payload
                   );
                   await fetchNotifications();
@@ -1117,8 +1295,8 @@ e.preventDefault();
             : "Your education details have been added successfully."
     });
                     setShowModal(true);
-                   fetchEducation();
-                     resetEducation();
+                    await fetchEducation();
+                    resetEducation();
                  }else {
             setModalData({
         title: "Unable to Complete Request",
@@ -1143,7 +1321,7 @@ e.preventDefault();
     };
 
     const editEducation = (item) => {
-
+        setSelectedEducationId(item?.educationId ?? null);
         setEducation({
             ...item,
 
@@ -1164,26 +1342,47 @@ e.preventDefault();
 
 
     const deleteEducation = async (id) => {
-        try {
-             const resp= await axiosInstance.delete(
-                  `delete-education/${id}`
-              );
-              await fetchEducation();
-               await refreshAIResponse();
-             if(resp.data.status==='success'){
-                setModalData({
-    title: "Education Deleted Successfully",
-    type: "success",
-    message: "The education details have been successfully removed from your profile."
-});
-                setShowModal(true);
-             }
-        } catch (error) {
+        if (!id) {
+            showError("Education ID not found.");
+            return;
+        }
 
+        try {
+            setLoading(true);
+            const response = await axiosInstance.delete(`delete-education/${id}`);
+
+            if (response.data?.status === "success") {
+                if (isManageUserMode) {
+                    setSelectedUser(previous => previous
+                        ? {
+                            ...previous,
+                            educations: normalizeEducationList(previous.educations)
+                                .filter(item => String(item.educationId) !== String(id))
+                        }
+                        : previous
+                    );
+                } else {
+                    await fetchEducation();
+                }
+
+                setSelectedEducationId(null);
+                await refreshAIResponse();
+                setShowModal(false);
+                setModalData({
+                    title: "Education Deleted Successfully",
+                    type: "success",
+                    message: "The education details have been successfully removed from your profile."
+                });
+                setShowModal(true);
+            }
+        } catch (error) {
+            console.error("Education deletion error:", error);
             showError(
                 error.response?.data?.message ||
                 "Unable to delete education record."
             );
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -1248,7 +1447,7 @@ e.preventDefault();
             <div className="mb-4">
 
                 <h2 className="fw-bold">
-                    My Profile
+                    {isManageUserMode ? "User Profile" : "My Profile"}
                 </h2>
 
                 <p className="text-secondary mb-0">
@@ -1476,7 +1675,7 @@ e.preventDefault();
                 onClick={openEmailConfirmation}
                 disabled={loading}
             >
-                {loading ? "Sending..." : "Send Verification Email"}
+                {loading ? "Updating..." : isManageUserMode ? "Update Email" : "Send Verification Email"}
             </button>
         )}
 
@@ -1529,7 +1728,6 @@ e.preventDefault();
                 className="btn btn-outline-primary text-nowrap"
                 onClick={() => {
                     setIsEditingPhone(true);
-                    setIsPhoneVerified(false);
                 }}
             >
                 Change Phone
@@ -1553,14 +1751,14 @@ e.preventDefault();
                 onClick={sendPhoneOTP}
                 disabled={loading}
             >
-                {loading ? "Sending..." : "Send OTP"}
+                {loading ? "Updating..." : isManageUserMode ? "Update Phone" : "Send OTP"}
             </button>
         )}
 
     </div>
 
 
-    {isPhoneOtpSent && !isPhoneVerified && (
+    {!isManageUserMode && isPhoneOtpSent && !isPhoneVerified && (
         <div className="mt-3">
 
             <label className="form-label">
@@ -2202,9 +2400,9 @@ e.preventDefault();
                                                 <button
                                                     type="button"
                                                     className="btn btn-sm btn-outline-danger"
-                                                    onClick={() => 
-                                                    {    setSelectedEducationId(item.educationId);
-                                                        confirmEducationDelete(item.educationId)
+                                                    onClick={() => {
+                                                        setSelectedEducationId(item.educationId);
+                                                        confirmEducationDelete();
                                                     }}
                                                     title="Delete Education"
                                                 >
@@ -2287,14 +2485,16 @@ e.preventDefault();
                                         ? updatePhoto
                                         : uploadPhoto
                                 }
-                                disabled={loading || !photo}
+                                disabled={photoAction === "uploading" || photoAction === "updating" || !photo}
                             >
 
-                                {loading
+                                {photoAction === "uploading"
                                     ? "Uploading..."
-                                    : profile.profileUrl
-                                        ? "Update Photo"
-                                        : "Upload Profile Photo"
+                                    : photoAction === "updating"
+                                        ? "Updating..."
+                                        : profile.profileUrl
+                                            ? "Update Photo"
+                                            : "Upload Profile Photo"
                                 }
 
                             </button>
@@ -2305,13 +2505,12 @@ e.preventDefault();
                                     type="button"
                                     className="btn btn-outline-danger w-100"
                                     onClick={removePhoto}
-                                    disabled={loading}
+                                    disabled={photoAction === "removing"}
                                 >
-                                   {loading
-                                    ? "Removing..."
-                                    : 
-                                         "Remove Photo"
-                                }
+                                    {photoAction === "removing"
+                                        ? "Removing..."
+                                        : "Remove Photo"
+                                    }
                                     
 
                                 </button>

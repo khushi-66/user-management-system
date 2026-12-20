@@ -2,7 +2,7 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Navbar from './pages/Navbar';
 import Footer from './pages/Footer';
-import careerPiolet from './assets/careerPilot.png';
+import careerPiolet from './assets/Home.png';
 import { useContext } from 'react';
 import { themeContext } from './components/ThemeProvider';
 import SessionManager from './components/SessionManager';
@@ -15,7 +15,7 @@ import SessionManager from './components/SessionManager';
   return (
     
       <div className={ `${darkmode ? "bg-dark text-white": "" } container-fluid d-flex flex-column min-vh-100`}>
-        <SessionManager/>
+       
         <div className="row">
           <div className="col-12">
            <Navbar/>

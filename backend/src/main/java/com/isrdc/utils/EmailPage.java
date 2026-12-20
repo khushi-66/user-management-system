@@ -2,8 +2,150 @@ package com.isrdc.utils;
 
 import org.springframework.stereotype.Component;
 
+import com.isrdc.entities.Contact;
+
 @Component
 public class EmailPage {
+	
+	
+	public String contactMessagePage(Contact contact) {
+
+	    return """
+	        <!DOCTYPE html>
+	        <html>
+	        <head>
+	            <meta charset="UTF-8">
+	            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	        </head>
+	        <body style="margin:0; padding:0; background-color:#f4f6f9;
+	                     font-family:Arial, Helvetica, sans-serif;">
+
+	            <div style="max-width:650px; margin:30px auto; padding:20px;">
+
+	                <div style="background:#2563eb; padding:25px;
+	                            border-radius:10px 10px 0 0; color:white;">
+
+	                    <h2 style="margin:0; font-size:23px;">
+	                        New Contact Message
+	                    </h2>
+
+	                    <p style="margin:10px 0 0; font-size:14px;">
+	                        CareerPilot AI - Contact Form Notification
+	                    </p>
+	                </div>
+
+	                <div style="background:white; padding:30px;
+	                            border:1px solid #e5e7eb;">
+
+	                    <h3 style="color:#1f2937; margin-top:0;">
+	                        You have received a new message!
+	                    </h3>
+
+	                    <p style="color:#6b7280; font-size:14px;">
+	                        A visitor has submitted a message through your
+	                        website's contact form. Here are the details:
+	                    </p>
+
+	                    <table style="width:100%; border-collapse:collapse;
+	                                  margin-top:20px; font-size:14px;">
+
+	                        <tr>
+	                            <td style="padding:12px; background:#f9fafb;
+	                                       color:#6b7280; width:110px;">
+	                                Name
+	                            </td>
+	                            <td style="padding:12px; color:#111827;">
+	                                %s
+	                            </td>
+	                        </tr>
+
+	                        <tr>
+	                            <td style="padding:12px; background:#f9fafb;
+	                                       color:#6b7280;">
+	                                Email
+	                            </td>
+	                            <td style="padding:12px; color:#2563eb;">
+	                                %s
+	                            </td>
+	                        </tr>
+
+	                        <tr>
+	                            <td style="padding:12px; background:#f9fafb;
+	                                       color:#6b7280;">
+	                                Phone
+	                            </td>
+	                            <td style="padding:12px; color:#111827;">
+	                                %s
+	                            </td>
+	                        </tr>
+
+	                        <tr>
+	                            <td style="padding:12px; background:#f9fafb;
+	                                       color:#6b7280;">
+	                                Subject
+	                            </td>
+	                            <td style="padding:12px; color:#111827;">
+	                                %s
+	                            </td>
+	                        </tr>
+
+	                    </table>
+
+	                    <div style="margin-top:25px; padding:20px;
+	                                background:#f9fafb; border-left:4px solid #2563eb;
+	                                border-radius:5px;">
+
+	                        <h4 style="margin:0 0 12px; color:#1f2937;">
+	                            Message
+	                        </h4>
+
+	                        <p style="margin:0; color:#4b5563;
+	                                  font-size:14px; line-height:1.7;
+	                                  white-space:pre-wrap;">%s</p>
+	                    </div>
+
+	                    <p style="margin-top:25px; color:#6b7280;
+	                              font-size:13px;">
+	                        You can reply directly to this email to respond
+	                        to the visitor.
+	                    </p>
+
+	                </div>
+
+	                <div style="background:#f9fafb; padding:18px;
+	                            text-align:center; border:1px solid #e5e7eb;
+	                            border-top:none; border-radius:0 0 10px 10px;">
+
+	                    <p style="margin:0; color:#9ca3af; font-size:12px;">
+	                        This is an automated notification from CareerPilot AI.
+	                    </p>
+
+	                    <p style="margin:8px 0 0; color:#9ca3af; font-size:12px;">
+	                        © CareerPilot AI. All rights reserved.
+	                    </p>
+
+	                </div>
+
+	            </div>
+	        </body>
+	        </html>
+	        """.formatted(
+	            escapeHtml(contact.getName()),
+	            escapeHtml(contact.getEmail()),
+	            escapeHtml(contact.getPhone()),
+	            escapeHtml(contact.getSubject()),
+	            escapeHtml(contact.getMessage())
+	        );
+	}
+
+	private String escapeHtml(String value) {
+	    if (value == null) return "";
+	    return value.replace("&", "&amp;")
+	                .replace("<", "&lt;")
+	                .replace(">", "&gt;")
+	                .replace("\"", "&quot;")
+	                .replace("'", "&#39;");
+	}
 
 	public String wlcPage (String username,String link) {
 		
@@ -53,7 +195,7 @@ public class EmailPage {
 				+ "</p>\r\n"
 
 				+ "    <div style=\"margin-top:20px;text-align:center;font-size:12px;color:#999;\">"
-				+ "© 2026 User Management System"
+				+ "© 2026 CareerPiolet AI System"
 				+ "</div>\r\n"
 
 				+ "</div>\r\n"
@@ -129,13 +271,15 @@ public class EmailPage {
 	            + "</p>\r\n"
 
 	            + "<div style=\"margin-top:20px;text-align:center;font-size:12px;color:#999;\">"
-	            + "© 2026 User Management System"
+	            + "© 2026 CareerPiolet AI System"
 	            + "</div>\r\n"
 
 	            + "</div>\r\n"
 	            + "</body>\r\n"
 	            + "</html>";
 	}
+	
+	
 	public String passwordResetPage(String username,String link) {
 		
 		
@@ -162,7 +306,7 @@ public class EmailPage {
 				+ "                            style=\"background:#0d6efd;padding:25px;color:#ffffff;\">\r\n"
 				+ "\r\n"
 				+ "                            <h2 style=\"margin:0;\">\r\n"
-				+ "                                User Management System\r\n"
+				+ "                                CareerPiolet AI \r\n"
 				+ "                            </h2>\r\n"
 				+ "\r\n"
 				+ "                        </td>\r\n"
@@ -231,7 +375,7 @@ public class EmailPage {
 				+ "                        <td align=\"center\"\r\n"
 				+ "                            style=\"background:#f8f9fa;padding:20px;font-size:13px;color:#777;\">\r\n"
 				+ "\r\n"
-				+ "                            © 2026 User Management System\r\n"
+				+ "                            © 2026 CareerPiolet AI System\r\n"
 				+ "\r\n"
 				+ "                            <br><br>\r\n"
 				+ "\r\n"
@@ -250,5 +394,7 @@ public class EmailPage {
 				+ "\r\n"
 				+ "</html>";
 	}
+	
+	
 
 }

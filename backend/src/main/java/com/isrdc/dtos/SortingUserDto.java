@@ -8,7 +8,7 @@ public class SortingUserDto {
     private String name;
     private String email;
     private String phone;
-
+    private String role;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime lastloginAt;
@@ -22,6 +22,17 @@ public class SortingUserDto {
     private Integer age;
 
     private boolean isOnline;
+
+    
+	
+
+	public String getRole() {
+		return role;
+	}
+
+	public void setRole(String role) {
+		this.role = role;
+	}
 
 	public Integer getUserId() {
 		return userId;

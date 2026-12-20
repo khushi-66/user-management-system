@@ -39,7 +39,8 @@ public class User {
 	@UpdateTimestamp
 	private LocalDateTime updatedAt;
 	private LocalDateTime lastloginAt;
-	
+	@Column(nullable = false)
+	private Boolean passwordChangeRequired = false;
 	@Column(nullable=false ,length=100)
 	@NotBlank(message = "Email verification status is required")
 	@Pattern(
@@ -207,6 +208,12 @@ public class User {
 	}
 	public void setStatus(String status) {
 		this.status = status;
+	}
+	public Boolean getPasswordChangeRequired() {
+		return passwordChangeRequired;
+	}
+	public void setPasswordChangeRequired(Boolean passwordChangeRequired) {
+		this.passwordChangeRequired = passwordChangeRequired;
 	}
 	
 	

@@ -33,6 +33,9 @@ private String phone;
 
 private String email;
 
+@Column(nullable = false)
+private String status = "UNREAD";
+
 @NotBlank(message = "Message is  required")
 @Size(min=10,max=500,message = "message must be 10 to 500 charaters")
 private String message;
@@ -84,6 +87,14 @@ public String getEmail() {
 public void setEmail(String email) {
 	this.email = email;
 }
+public String getStatus() {
+	return status;
+}
+public void setStatus(String status) {
+	this.status = status;
+}
+
+
 
 	
 

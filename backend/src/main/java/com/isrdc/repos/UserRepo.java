@@ -28,10 +28,20 @@ public interface UserRepo extends JpaRepository<User, Integer>{
                          @Param("phone") String phone);
   
   long countByStatus(String status);
-  Page<User> findByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrUserProfile_ProfessionContainingIgnoreCase(
-		    String name,
-		    String email,
-		    String profession,
+  @Query("""
+		    SELECT u FROM User u
+		    LEFT JOIN u.userProfile p
+		    WHERE u.role.roleId = :roleId
+		    AND (
+		        :search IS NULL OR :search = ''
+		        OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%'))
+		        OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%'))
+		        OR LOWER(p.profession) LIKE LOWER(CONCAT('%', :search, '%'))
+		    )
+		    """)
+		Page<User> searchUsersByRole(
+		    @Param("roleId") Integer roleId,
+		    @Param("search") String search,
 		    Pageable pageable
 		);
   
@@ -40,4 +50,5 @@ public interface UserRepo extends JpaRepository<User, Integer>{
   @Query("UPDATE User u SET u.email = :email WHERE u.userId = :userId")
   void updateEmail(@Param("userId") Integer userId,
                    @Param("email") String email);
+  public Object findByPhone(String phone);
 }

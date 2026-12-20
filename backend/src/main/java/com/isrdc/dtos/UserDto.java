@@ -25,6 +25,7 @@ public class UserDto {
 	private String email;
 	private String phone;
 	
+	private Boolean passwordChangeRequired ;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 	private LocalDateTime lastloginAt;
@@ -101,6 +102,12 @@ public class UserDto {
 	}
 	public void setPassword(String password) {
 		this.password = password;
+	}
+	public Boolean getPasswordChangeRequired() {
+		return passwordChangeRequired;
+	}
+	public void setPasswordChangeRequired(Boolean passwordChangeRequired) {
+		this.passwordChangeRequired = passwordChangeRequired;
 	}
 	
 	

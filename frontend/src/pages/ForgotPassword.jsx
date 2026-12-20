@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import lightLogo from "../assets/light-logo.png";
+import lightLogo from "../assets/CareerPiolet.png";
 import Modal from "../components/Modal";
 import { useContext, useState } from "react";
 import axios from "axios";

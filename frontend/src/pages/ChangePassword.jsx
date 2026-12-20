@@ -1,213 +1,261 @@
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import lightLogo from "../assets/light-logo.png";
+
+
+import { Link, useNavigate } from "react-router-dom";
+import lightLogo from "../assets/CareerPiolet.png";
 import Modal from "../components/Modal";
 import { useState } from "react";
-import axios from "axios";
 import { useUser } from "../components/UserProvider";
+import { useAdmin } from "../components/AdminProvider";
 import axiosInstance from "../api/axiosInstance";
+
 export default function ChangePassword() {
-const{user,fetchNotifications,updateUnReadNotifications}=useUser();
-const[showmodal,setShowModal]=useState(false);
+    const {
+        user,
+        fetchNotifications,
+        updateUnReadNotifications,
+        updateUser
+    } = useUser();
 
+    const {
+        admin,
+        fetchNotifications: fetchAdminNotifications,
+        updateUnReadNotifications: updateAdminUnReadNotifications,
+        updateAdmin
+    } = useAdmin();
 
-const[modaldata,setModalData]=useState({
-         type:"success",msg:"",title:"" });
-   const [password,setPassword] =useState();
-const [confirmpassword,setConfirmPassword] =useState();
-const[loading,setLoading]=useState(false);
-const navigate=useNavigate();
-const handleSubmit=async(e)=>{
-   e.preventDefault();
-   setLoading(true);
-   try{
-   const resp= await axiosInstance.post("http://localhost:9090/change-password",{
-     password:password,userId : user.id
-   });
-   await fetchNotifications();
-   updateUnReadNotifications(resp.data.unReadNotifications);
-   console.log(resp.data.Status);
-    if( resp.data.Status ==='success'){
-      setPassword("");
-      setConfirmPassword("");
-   setModalData({
-  type:"success",msg:"✅ Password updated successfully. Please login using your new password.",title:"Password updated"
-                    });
-                    setShowModal(true);
-                  }
+    const navigate = useNavigate();
 
-  }catch(err){
-    setModalData({
-                        type:"error",msg:"Something went wrong. Please try again later.",title:"Password Reset failed"
-                    });
-                    setShowModal(true);
-  }finally{
-    setLoading(false);
-  }
-}
-    const validatePassword=async(field,e)=>{
-            if(field ==='password'){
-                if(!e.trim()  ){
-                    setModalData({
-                        type:"error",msg:"password cannot be empty please enter strong password  to reset password ",title:"validation error"
-                    });
-                    setShowModal(true);
-                    return false;
-                  }
-                  else if (e.length < 8) {
-      
-                       setModalData({
-                        type:"error",msg:"At least 8 characters required" ,title:"validation error"
-                    });
-                    setShowModal(true);
-                    return false;
+    // Current tab ke authenticated account ko identify karo.
+    const isAdmin = admin?.role === "ADMIN" && !user?.id;
 
-    }
-     else if (!/[a-z]/.test(e)) {
-      setModalData({
-                        type:"error",msg:"One lowercase letter required",title:"validation error"
-                    });
-                    setShowModal(true);
-                    return false;
-    }
-      else if (!/[A-Z]/.test(e)) {
-      
-      setModalData({
-                        type:"error",msg:"One uppercase letter required",title:"validation error"
-                    });
-                    setShowModal(true);
-                    return false;
-    }
-     else if (!/\d/.test(e)) {
-      setModalData({
-                        type:"error",msg:"One number required",title:"validation error"
-                    });
-                    setShowModal(true);
-                    return false;
-    }
-     else if (!/[@$!%*?&]/.test(e)) {
-      setModalData({
-                        type:"error",msg:"One special character required",title:"validation error"
-                    });
-                    setShowModal(true);
-                    return false;
-    }
-      }
+    const currentAccount = isAdmin ? admin : user;
 
-      if(field ==='confirmpassword'){
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-        if(!e.trim()  ){
-                    setModalData({
-                        type:"error",msg:"Please confirm password to update password ",title:"validation error"
+    const [showModal, setShowModal] = useState(false);
+    const [modaldata, setModalData] = useState({
+        title: "",
+        message: "",
+        type: ""
+    });
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        if (!currentAccount?.id) {
+            setModalData({
+                title: "Error",
+                message: "User session not found. Please login again.",
+                type: "error"
+            });
+            setShowModal(true);
+            return;
+        }
+
+        if (!password || !confirmPassword) {
+            setModalData({
+                title: "Error",
+                message: "Please fill all fields.",
+                type: "error"
+            });
+            setShowModal(true);
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            setModalData({
+                title: "Error",
+                message: "Password and confirm password do not match.",
+                type: "error"
+            });
+            setShowModal(true);
+            return;
+        }
+
+        try {
+            const resp = await axiosInstance.post("/change-password", {
+                password,
+                userId: currentAccount.id
+            });
+         console.log("CHANGE PASSWORD RESPONSE:", resp.data);
+            if (resp.data?.Status === "success") {
+                setPassword("");
+                setConfirmPassword("");
+
+                if (isAdmin) {
+                    updateAdmin({
+                        passwordChangeRequired: false
                     });
-                    setShowModal(true);
-                    return false;
-                  }
 
-                  
+                    await fetchAdminNotifications();
 
-              if(password !== e ){
-                    setModalData({
-                        type:"error",msg:"Password you entered doesnot match ",title:"validation error"
+                    if (resp.data.unReadNotifications !== undefined) {
+                        updateAdminUnReadNotifications(
+                            resp.data.unReadNotifications
+                        );
+                    }
+                } else {
+                    updateUser({
+                        passwordChangeRequired: false
                     });
-                    setShowModal(true);
-                    return false;
-                  }
-      }
 
-          
-   }
+                    await fetchNotifications();
 
-  return (
-    <div  style={{ maxWidth: "460px", width: "100%" }} className="align-items-center container mt-5 d-flex justify-content-center">
-      <Modal
-           show={showmodal}
-        onClose={()=>{setShowModal(false)
-            if(modaldata.type === 'success'){
-              navigate("/login");
+                    if (resp.data.unReadNotifications !== undefined) {
+                        updateUnReadNotifications(
+                            resp.data.unReadNotifications
+                        );
+                    }
+                }
+
+                setModalData({
+                    title: "Success",
+                    message: resp.data.message || "Password changed successfully.",
+                    type: "success"
+                });
+                setShowModal(true);
+            } else {
+                setModalData({
+                    title: "Error",
+                    message: resp.data?.message || "Unable to change password.",
+                    type: "error"
+                });
+                setShowModal(true);
             }
-         }}
-        title={modaldata.title}
-        message={modaldata.msg}
-        type = {modaldata.type}
-        darkmode={false}
-           />
-      
-      <div className="card shadow p-4 pt-0" style={{ width: "100%" }}>
-         <Link  className={`ps-0   mb-0 navbar-brand d-flex align-items-center`}>
-          <img
-            style={{height:"50px"} }
-            src={lightLogo}
-            alt="Logo"
-          />
-          
-        </Link>
-        <h3 className="text-center text-primary fw-bold">
-    Change Password
-</h3>
+        } catch (error) {
+            setModalData({
+                title: "Error",
+                message: error.response?.data?.message ||
+                    "Something went wrong. Please try again.",
+                type: "error"
+            });
+            setShowModal(true);
+        }
+    };
 
-<p className="text-center text-muted">
-    Create a new strong password to secure your account.
-</p>
-        <form  onSubmit={handleSubmit}>
-          <div className="mb-3 row align-items-center">
-            <label htmlForm="psb" className="col-sm-4 col-form-label">
-              New Password
-            </label>
+    const handleModalClose = () => {
+        setShowModal(false);
 
-            <div className="col-sm-8">
-              <input
-                type="password" value={password} 
-                onChange={(e)=>{setPassword(e.target.value)}} 
-                onBlur={(e)=>{validatePassword("password",e.target.value)}}
-                className="form-control" name="psb"
-                placeholder="Enter Strong password"
-              />
-            </div>
-          </div>
+        if (modaldata.type === "success") {
+            if (isAdmin) {
+                navigate("/admin", { replace: true });
+            } else if (user?.phoneVerificationStatus !== "VERIFIED") {
+                navigate("/user/profile", { replace: true });
+            } else {
+                navigate("/user", { replace: true });
+            }
+        }
+    };
 
-          <div className="mb-3 row align-items-center">
-            <label className="col-sm-4 col-form-label" htmlFor="confirmpsb">
-               Confirm Password
-            </label>
-
-            <div className="col-sm-8">
-              <input name="confirmpsb"
-                type="password" value={confirmpassword} 
-                onChange={(e)=>{setConfirmPassword(e.target.value)}} 
-                onBlur={(e)=>{validatePassword("confirmpassword",e.target.value)}}
-                className="form-control"
-                placeholder="Confirm  password"
-              />
-            </div>
-          </div>
-
-          <div className="text-center">
-            <button disabled={loading} type="submit" className="btn btn-primary">
-               {loading ? (
+    return (
         <>
-            <span className="spinner-border spinner-border-sm me-2"></span>
-            Updating...
-        </>
-    ) : (
-        "Update Password"
-    )}
-            </button>
-          </div>
+            <div className="container-fluid min-vh-100 d-flex align-items-center justify-content-center">
+                <div className="row w-100 justify-content-center">
+                    <div className="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
+                        <div className="card shadow p-4">
+                            <div className="text-center mb-4">
+                                <Link to="/">
+                                    <img
+                                        src={lightLogo}
+                                        alt="Logo"
+                                        style={{
+                                            width: "150px",
+                                            objectFit: "contain"
+                                        }}
+                                    />
+                                </Link>
 
-        </form>
-        <div className="alert alert-light mt-3">
-    <small>
-        <b>Password must contain:</b>
-        <ul className="mb-0 mt-2">
-            <li>Minimum 8 characters</li>
-            <li>One uppercase letter</li>
-            <li>One lowercase letter</li>
-            <li>One number</li>
-            <li>One special character</li>
-        </ul>
-    </small>
-</div>
-      </div>
-    </div>
-  );
+                                <h4 className="mt-3">Change Password</h4>
+                                <p className="text-muted">
+                                    Please create your new password.
+                                </p>
+                            </div>
+
+                            <form onSubmit={handleSubmit}>
+                                <div className="mb-3">
+                                    <label className="form-label">
+                                        New Password
+                                    </label>
+
+                                    <div className="input-group">
+                                        <input
+                                            type={showPassword ? "text" : "password"}
+                                            className="form-control"
+                                            value={password}
+                                            onChange={(e) =>
+                                                setPassword(e.target.value)
+                                            }
+                                            placeholder="Enter new password"
+                                            required
+                                        />
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            onClick={() =>
+                                                setShowPassword(!showPassword)
+                                            }
+                                        >
+                                            {showPassword ? "Hide" : "Show"}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">
+                                        Confirm Password
+                                    </label>
+
+                                    <div className="input-group">
+                                        <input
+                                            type={showConfirmPassword ? "text" : "password"}
+                                            className="form-control"
+                                            value={confirmPassword}
+                                            onChange={(e) =>
+                                                setConfirmPassword(e.target.value)
+                                            }
+                                            placeholder="Confirm new password"
+                                            required
+                                        />
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            onClick={() =>
+                                                setShowConfirmPassword(
+                                                    !showConfirmPassword
+                                                )
+                                            }
+                                        >
+                                            {showConfirmPassword ? "Hide" : "Show"}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary w-100"
+                                >
+                                    Change Password
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <Modal
+                show={showModal}
+                onClose={handleModalClose}
+                onOk={handleModalClose}
+                title={modaldata.title}
+                message={modaldata.message}
+                type={modaldata.type}
+                okText="OK"
+            />
+        </>
+    );
 }

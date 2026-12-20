@@ -262,6 +262,7 @@ public class UserService {
 			 com.isrdc.entities.User user= u.get();
 			 System.out.println(user.getPassword());
 				user.setPassword(password);
+				user.setPasswordChangeRequired(false);
 				System.out.println(user.getPassword());
 				userRepo.save(user);
 				System.out.println("Saved");
@@ -312,6 +313,47 @@ public class UserService {
 		return userdto;
 	}
 	
+	
+	@Transactional
+	public void adminUpdateEmail(Integer userId, String email) {
+	    User user = userRepo.findById(userId)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
+
+	    user.setEmail(email);
+	    user.setEmailVerificationStatus("VERIFIED");
+	    if ("VERIFIED".equalsIgnoreCase(user.getEmailVerificationStatus())
+	            && "VERIFIED".equalsIgnoreCase(user.getPhoneVerificationStatus())) {
+	        user.setStatus("ACTIVE");
+	        
+	    }
+	    userRepo.save(user);
+
+	    actServ.createActivity(
+	        userId,
+	        "Your email address was updated by the administrator.",
+	        "Email Address Updated By Admin"
+	    );
+	}
+
+	@Transactional
+	public void adminUpdatePhone(Integer userId, String phone) {
+	    User user = userRepo.findById(userId)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
+
+	    user.setPhone(phone);
+	    user.setPhoneVerificationStatus("VERIFIED");
+	    if ("VERIFIED".equalsIgnoreCase(user.getEmailVerificationStatus())
+	            && "VERIFIED".equalsIgnoreCase(user.getPhoneVerificationStatus())) {
+	        user.setStatus("ACTIVE");
+	    }
+	    userRepo.save(user);
+
+	    actServ.createActivity(
+	        userId,
+	        "Your phone number was updated by the administrator.",
+	        "Phone Number Updated By Admin"
+	    );
+	}
 	@Transactional
 	public UserDto findUserByToken(String token) {
 		Token tokObj=tokRepo.findByToken(token);

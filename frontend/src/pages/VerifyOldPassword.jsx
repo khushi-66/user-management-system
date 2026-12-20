@@ -1,13 +1,25 @@
 
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
 import { useUser } from "../components/UserProvider";
+import { useAdmin } from "../components/AdminProvider";
 
 export default function VerifyOldPassword() {
 
     const navigate = useNavigate();
+
     const { user } = useUser();
+    const { admin } = useAdmin();
+
+    // Identify logged-in account
+    const isAdmin = admin?.role === "ADMIN";
+    const currentAccount = isAdmin ? admin : user;
+
+    const changePasswordPath = isAdmin
+        ? "/admin/change-password"
+        : "/user/change-password";
 
     const [oldPassword, setOldPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -15,8 +27,15 @@ export default function VerifyOldPassword() {
     const [errorMessage, setErrorMessage] = useState("");
 
     const handleVerifyPassword = async (e) => {
-        console.log("Verifying old password...");
+
         e.preventDefault();
+
+        if (!currentAccount?.id) {
+            setErrorMessage(
+                "Unable to identify your account. Please login again."
+            );
+            return;
+        }
 
         if (!oldPassword.trim()) {
             setErrorMessage("Please enter your current password.");
@@ -24,6 +43,7 @@ export default function VerifyOldPassword() {
         }
 
         try {
+
             setLoading(true);
             setErrorMessage("");
 
@@ -31,18 +51,20 @@ export default function VerifyOldPassword() {
                 "/verify-old-password",
                 {
                     oldPassword: oldPassword,
-                    userId: user.id
+                    userId: currentAccount.id
                 }
             );
 
             if (response.data.Status === "success") {
 
                 // Navigate only after successful backend verification
-                navigate("/user/change-password", {
-                    state: { verified: true }
+                navigate(changePasswordPath, {
+                    state: { verified: true },
+                    replace: true
                 });
 
             } else {
+
                 setErrorMessage(
                     response.data.Message ||
                     "Current password verification failed."
@@ -55,36 +77,42 @@ export default function VerifyOldPassword() {
 
             setErrorMessage(
                 error.response?.data?.Message ||
+                error.response?.data?.message ||
                 "Incorrect password. Please try again."
             );
 
         } finally {
+
             setLoading(false);
         }
     };
 
     return (
-        <div className="container d-flex align-items-center
-            justify-content-center py-5"
-            style={{ minHeight: "75vh" }}>
 
-            <div className="card shadow-sm border-0 rounded-4"
-                style={{ maxWidth: "450px", width: "100%" }}>
+        <div
+            className="container d-flex align-items-center justify-content-center py-5"
+            style={{ minHeight: "75vh" }}
+        >
+
+            <div
+                className="card shadow-sm border-0 rounded-4"
+                style={{ maxWidth: "450px", width: "100%" }}
+            >
 
                 <div className="card-body p-4 p-md-5">
 
                     {/* Header */}
                     <div className="text-center mb-4">
 
-                        <div className="rounded-circle d-inline-flex
-                            align-items-center justify-content-center mb-3"
+                        <div
+                            className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
                             style={{
                                 width: "70px",
                                 height: "70px",
                                 backgroundColor: "rgba(13,110,253,0.10)"
-                            }}>
-                            <i className="bi bi-shield-lock-fill
-                                text-primary fs-2"></i>
+                            }}
+                        >
+                            <i className="bi bi-shield-lock-fill text-primary fs-2"></i>
                         </div>
 
                         <h4 className="fw-bold mb-2">
@@ -128,12 +156,15 @@ export default function VerifyOldPassword() {
                                     onClick={() =>
                                         setShowPassword(!showPassword)
                                     }
+                                    disabled={loading}
                                 >
-                                    <i className={`bi ${
-                                        showPassword
-                                            ? "bi-eye-slash"
-                                            : "bi-eye"
-                                    }`}></i>
+                                    <i
+                                        className={`bi ${
+                                            showPassword
+                                                ? "bi-eye-slash"
+                                                : "bi-eye"
+                                        }`}
+                                    ></i>
                                 </button>
 
                             </div>
@@ -154,10 +185,10 @@ export default function VerifyOldPassword() {
                             className="btn btn-primary w-100 py-2 fw-semibold"
                             disabled={loading || !oldPassword}
                         >
+
                             {loading ? (
                                 <>
-                                    <span className="spinner-border
-                                        spinner-border-sm me-2"></span>
+                                    <span className="spinner-border spinner-border-sm me-2"></span>
                                     Verifying...
                                 </>
                             ) : (
@@ -166,16 +197,19 @@ export default function VerifyOldPassword() {
                                     <i className="bi bi-arrow-right ms-2"></i>
                                 </>
                             )}
+
                         </button>
 
                     </form>
 
                     {/* Security Note */}
                     <div className="text-center mt-4">
+
                         <small className="text-muted">
                             <i className="bi bi-lock-fill me-1"></i>
                             Your password is securely verified.
                         </small>
+
                     </div>
 
                 </div>
